@@ -180,18 +180,6 @@ The MCP server includes several helper prompts to guide you through complex desi
 - `swap_overrides_instances` - Strategy for transferring overrides between component instances in Figma
 - `reaction_to_connector_strategy` - Strategy for converting Figma prototype reactions to connector lines using the output of 'get_reactions', and guiding the use 'create_connections' in sequence
 
-## Development
-
-### Building the Figma Plugin
-
-1. Navigate to the Figma plugin directory:
-
-   ```
-   cd src/plugin
-   ```
-
-2. Edit code.js and ui.html
-
 ## Best Practices
 
 When working with the Figma MCP:

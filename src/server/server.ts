@@ -5,18 +5,10 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import WebSocket, { WebSocketServer } from "ws";
-import { v4 as uuidv4 } from "uuid";
 import { readFile, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import { basename } from "path";
 import { fileURLToPath } from "url";
-
-// Define TypeScript interfaces for Figma responses
-interface FigmaResponse {
-  id: string;
-  result?: any;
-  error?: string;
-}
 
 // Define interface for command progress updates
 interface CommandProgressUpdate {
@@ -209,7 +201,7 @@ server.tool(
   {
     nodeId: z.string().describe("The ID of the node to get information about"),
   },
-  async ({ nodeId }: any) => {
+  async ({ nodeId }) => {
     try {
       const result = await sendCommandToFigma("get_node_info", { nodeId });
       return {
@@ -241,7 +233,7 @@ server.tool(
   {
     nodeIds: z.array(z.string()).describe("Array of node IDs to get information about")
   },
-  async ({ nodeIds }: any) => {
+  async ({ nodeIds }) => {
     try {
       const results = await Promise.all(
         nodeIds.map(async (nodeId: any) => {
@@ -287,7 +279,7 @@ server.tool(
       .optional()
       .describe("Optional parent node ID to append the rectangle to"),
   },
-  async ({ x, y, width, height, name, parentId }: any) => {
+  async ({ x, y, width, height, name, parentId }) => {
     try {
       const result = await sendCommandToFigma("create_rectangle", {
         x,
@@ -401,7 +393,7 @@ server.tool(
     layoutSizingHorizontal,
     layoutSizingVertical,
     itemSpacing
-  }: any) => {
+  }) => {
     try {
       const result = await sendCommandToFigma("create_frame", {
         x,
@@ -507,7 +499,7 @@ server.tool(
       .describe("Optional parent node ID to append the text to"),
     ...textOptions,
   },
-  async ({ x, y, text, fontSize, fontWeight, fontColor, name, parentId, ...options }: any) => {
+  async ({ x, y, text, fontSize, fontWeight, fontColor, name, parentId, ...options }) => {
     try {
       const result = await sendCommandToFigma("create_text", {
         x,
@@ -554,7 +546,7 @@ server.tool(
     b: z.number().min(0).max(1).describe("Blue component (0-1)"),
     a: z.number().min(0).max(1).optional().describe("Alpha component (0-1)"),
   },
-  async ({ nodeId, r, g, b, a }: any) => {
+  async ({ nodeId, r, g, b, a }) => {
     try {
       const result = await sendCommandToFigma("set_fill_color", {
         nodeId,
@@ -596,7 +588,7 @@ server.tool(
     a: z.number().min(0).max(1).optional().describe("Alpha component (0-1)"),
     weight: z.number().positive().optional().describe("Stroke weight"),
   },
-  async ({ nodeId, r, g, b, a, weight }: any) => {
+  async ({ nodeId, r, g, b, a, weight }) => {
     try {
       const result = await sendCommandToFigma("set_stroke_color", {
         nodeId,
@@ -636,7 +628,7 @@ server.tool(
     x: z.number().describe("New X position"),
     y: z.number().describe("New Y position"),
   },
-  async ({ nodeId, x, y }: any) => {
+  async ({ nodeId, x, y }) => {
     try {
       const result = await sendCommandToFigma("move_node", { nodeId, x, y });
       const typedResult = result as { name: string };
@@ -671,7 +663,7 @@ server.tool(
     x: z.number().optional().describe("New X position for the clone"),
     y: z.number().optional().describe("New Y position for the clone")
   },
-  async ({ nodeId, x, y }: any) => {
+  async ({ nodeId, x, y }) => {
     try {
       const result = await sendCommandToFigma('clone_node', { nodeId, x, y });
       const typedResult = result as { name: string, id: string };
@@ -705,7 +697,7 @@ server.tool(
     width: z.number().positive().describe("New width"),
     height: z.number().positive().describe("New height"),
   },
-  async ({ nodeId, width, height }: any) => {
+  async ({ nodeId, width, height }) => {
     try {
       const result = await sendCommandToFigma("resize_node", {
         nodeId,
@@ -742,7 +734,7 @@ server.tool(
   {
     nodeId: z.string().describe("The ID of the node to delete"),
   },
-  async ({ nodeId }: any) => {
+  async ({ nodeId }) => {
     try {
       await sendCommandToFigma("delete_node", { nodeId });
       return {
@@ -774,7 +766,7 @@ server.tool(
   {
     nodeIds: z.array(z.string()).describe("Array of node IDs to delete"),
   },
-  async ({ nodeIds }: any) => {
+  async ({ nodeIds }) => {
     try {
       const result = await sendCommandToFigma("delete_multiple_nodes", { nodeIds });
       return {
@@ -811,7 +803,7 @@ server.tool(
       .describe("Export format"),
     scale: z.number().positive().optional().describe("Export scale"),
   },
-  async ({ nodeId, format, scale }: any) => {
+  async ({ nodeId, format, scale }) => {
     try {
       const result = await sendCommandToFigma("export_node_as_image", {
         nodeId,
@@ -851,7 +843,7 @@ server.tool(
     nodeId: z.string().describe("The ID of the text node to modify"),
     text: z.string().describe("New text content"),
   },
-  async ({ nodeId, text }: any) => {
+  async ({ nodeId, text }) => {
     try {
       const result = await sendCommandToFigma("set_text_content", {
         nodeId,
@@ -918,7 +910,7 @@ server.tool(
     pageId: z.string().optional().describe("The ID of the page to switch to, from get_document_info's pages"),
     pageName: z.string().optional().describe("The page's name, or a part of it that only one page's name contains"),
   },
-  async ({ pageId, pageName }: any) => {
+  async ({ pageId, pageName }) => {
     try {
       const result = await sendCommandToFigma("set_current_page", { pageId, pageName });
       return {
@@ -950,7 +942,7 @@ server.tool(
   {
     collection: z.string().optional().describe("Only the collections whose name contains this text"),
   },
-  async ({ collection }: any) => {
+  async ({ collection }) => {
     try {
       const result = await sendCommandToFigma("get_variables", { collection });
       return {
@@ -1078,7 +1070,7 @@ server.tool(
     nodeId: z.string().describe("node ID to get annotations for specific node"),
     includeCategories: z.boolean().optional().default(true).describe("Whether to include category information")
   },
-  async ({ nodeId, includeCategories }: any) => {
+  async ({ nodeId, includeCategories }) => {
     try {
       const result = await sendCommandToFigma("get_annotations", {
         nodeId,
@@ -1111,18 +1103,16 @@ server.tool(
   "Create or update an annotation",
   {
     nodeId: z.string().describe("The ID of the node to annotate"),
-    annotationId: z.string().optional().describe("The ID of the annotation to update (if updating existing annotation)"),
     labelMarkdown: z.string().describe("The annotation text in markdown format"),
     categoryId: z.string().optional().describe("The ID of the annotation category"),
     properties: z.array(z.object({
       type: z.string()
     })).optional().describe("Additional properties for the annotation")
   },
-  async ({ nodeId, annotationId, labelMarkdown, categoryId, properties }: any) => {
+  async ({ nodeId, labelMarkdown, categoryId, properties }) => {
     try {
       const result = await sendCommandToFigma("set_annotation", {
         nodeId,
-        annotationId,
         labelMarkdown,
         categoryId,
         properties
@@ -1148,17 +1138,6 @@ server.tool(
   }
 );
 
-interface SetMultipleAnnotationsParams {
-  nodeId: string;
-  annotations: Array<{
-    nodeId: string;
-    labelMarkdown: string;
-    categoryId?: string;
-    annotationId?: string;
-    properties?: Array<{ type: string }>;
-  }>;
-}
-
 // Set Multiple Annotations Tool
 server.tool(
   "set_multiple_annotations",
@@ -1173,7 +1152,6 @@ server.tool(
           nodeId: z.string().describe("The ID of the node to annotate"),
           labelMarkdown: z.string().describe("The annotation text in markdown format"),
           categoryId: z.string().optional().describe("The ID of the annotation category"),
-          annotationId: z.string().optional().describe("The ID of the annotation to update (if updating existing annotation)"),
           properties: z.array(z.object({
             type: z.string()
           })).optional().describe("Additional properties for the annotation")
@@ -1181,7 +1159,7 @@ server.tool(
       )
       .describe("Array of annotations to apply"),
   },
-  async ({ nodeId, annotations }: any) => {
+  async ({ nodeId, annotations }) => {
     try {
       if (!annotations || annotations.length === 0) {
         return {
@@ -1201,7 +1179,6 @@ server.tool(
       };
 
       // Track overall progress
-      let totalProcessed = 0;
       const totalToProcess = annotations.length;
 
       // Use the plugin's set_multiple_annotations function with chunking
@@ -1222,14 +1199,12 @@ server.tool(
           success: boolean;
           nodeId: string;
           error?: string;
-          annotationId?: string;
         }>;
       }
 
       const typedResult = result as AnnotationResult;
 
       // Format the results for display
-      const success = typedResult.annotationsApplied && typedResult.annotationsApplied > 0;
       const progressText = `
       Annotation process completed:
       - ${typedResult.annotationsApplied || 0} of ${totalToProcess} successfully applied
@@ -1283,7 +1258,7 @@ server.tool(
     y: z.number().describe("Y position"),
     parentId: z.string().optional().describe("Optional parent node ID to place the instance into"),
   },
-  async ({ componentId, componentKey, x, y, parentId }: any) => {
+  async ({ componentId, componentKey, x, y, parentId }) => {
     try {
       const result = await sendCommandToFigma("create_component_instance", {
         componentId,
@@ -1322,7 +1297,7 @@ server.tool(
   {
     nodeId: z.string().optional().describe("Optional ID of the component instance to get overrides from. If not provided, currently selected instance will be used."),
   },
-  async ({ nodeId }: any) => {
+  async ({ nodeId }) => {
     try {
       const result = await sendCommandToFigma("get_instance_overrides", {
         instanceNodeId: nodeId || null
@@ -1360,7 +1335,7 @@ server.tool(
     sourceInstanceId: z.string().describe("ID of the source component instance"),
     targetNodeIds: z.array(z.string()).describe("Array of target instance IDs. Currently selected instances will be used.")
   },
-  async ({ sourceInstanceId, targetNodeIds }: any) => {
+  async ({ sourceInstanceId, targetNodeIds }) => {
     try {
       const result = await sendCommandToFigma("set_instance_overrides", {
         sourceInstanceId: sourceInstanceId,
@@ -1417,7 +1392,7 @@ server.tool(
         "Optional array of 4 booleans to specify which corners to round [topLeft, topRight, bottomRight, bottomLeft]"
       ),
   },
-  async ({ nodeId, radius, corners }: any) => {
+  async ({ nodeId, radius, corners }) => {
     try {
       const result = await sendCommandToFigma("set_corner_radius", {
         nodeId,
@@ -1451,7 +1426,7 @@ server.tool(
 server.prompt(
   "design_strategy",
   "Best practices for working with Figma designs",
-  (extra) => {
+  () => {
     return {
       messages: [
         {
@@ -1538,7 +1513,7 @@ Example Login Screen Structure:
 server.prompt(
   "read_design_strategy",
   "Best practices for reading Figma designs",
-  (extra) => {
+  () => {
     return {
       messages: [
         {
@@ -1566,7 +1541,7 @@ server.tool(
   {
     nodeId: z.string().describe("ID of the node to scan"),
   },
-  async ({ nodeId }: any) => {
+  async ({ nodeId }) => {
     try {
       // Initial response to indicate we're starting the process
       const initialStatus = {
@@ -1644,7 +1619,7 @@ server.tool(
     nodeId: z.string().describe("ID of the node to scan"),
     types: z.array(z.string()).describe("Array of node types to find in the child nodes (e.g. ['COMPONENT', 'FRAME'])")
   },
-  async ({ nodeId, types }: any) => {
+  async ({ nodeId, types }) => {
     try {
       // Initial response to indicate we're starting the process
       const initialStatus = {
@@ -1722,7 +1697,7 @@ server.tool(
 server.prompt(
   "text_replacement_strategy",
   "Systematic approach for replacing text in Figma designs",
-  (extra) => {
+  () => {
     return {
       messages: [
         {
@@ -1869,7 +1844,7 @@ server.tool(
       )
       .describe("Array of text node IDs and their replacement texts"),
   },
-  async ({ nodeId, text }: any) => {
+  async ({ nodeId, text }) => {
     try {
       if (!text || text.length === 0) {
         return {
@@ -1889,7 +1864,6 @@ server.tool(
       };
 
       // Track overall progress
-      let totalProcessed = 0;
       const totalToProcess = text.length;
 
       // Use the plugin's set_multiple_text_contents function with chunking
@@ -1918,7 +1892,6 @@ server.tool(
       const typedResult = result as TextReplaceResult;
 
       // Format the results for display
-      const success = typedResult.replacementsApplied && typedResult.replacementsApplied > 0;
       const progressText = `
       Text replacement completed:
       - ${typedResult.replacementsApplied || 0} of ${totalToProcess} successfully updated
@@ -1965,7 +1938,7 @@ server.tool(
 server.prompt(
   "annotation_conversion_strategy",
   "Strategy for converting manual annotations to Figma's native annotations",
-  (extra) => {
+  () => {
     return {
       messages: [
         {
@@ -2122,7 +2095,7 @@ This strategy focuses on practical implementation based on real-world usage patt
 server.prompt(
   "swap_overrides_instances",
   "Guide to swap instance overrides between instances",
-  (extra) => {
+  () => {
     return {
       messages: [
         {
@@ -2183,7 +2156,7 @@ server.tool(
     layoutMode: z.enum(["NONE", "HORIZONTAL", "VERTICAL"]).describe("Layout mode for the frame"),
     layoutWrap: z.enum(["NO_WRAP", "WRAP"]).optional().describe("Whether the auto-layout frame wraps its children")
   },
-  async ({ nodeId, layoutMode, layoutWrap }: any) => {
+  async ({ nodeId, layoutMode, layoutWrap }) => {
     try {
       const result = await sendCommandToFigma("set_layout_mode", {
         nodeId,
@@ -2223,7 +2196,7 @@ server.tool(
     paddingBottom: z.number().optional().describe("Bottom padding value"),
     paddingLeft: z.number().optional().describe("Left padding value"),
   },
-  async ({ nodeId, paddingTop, paddingRight, paddingBottom, paddingLeft }: any) => {
+  async ({ nodeId, paddingTop, paddingRight, paddingBottom, paddingLeft }) => {
     try {
       const result = await sendCommandToFigma("set_padding", {
         nodeId,
@@ -2281,7 +2254,7 @@ server.tool(
       .optional()
       .describe("Counter axis alignment (MIN/MAX = top/bottom in horizontal, left/right in vertical)")
   },
-  async ({ nodeId, primaryAxisAlignItems, counterAxisAlignItems }: any) => {
+  async ({ nodeId, primaryAxisAlignItems, counterAxisAlignItems }) => {
     try {
       const result = await sendCommandToFigma("set_axis_align", {
         nodeId,
@@ -2335,7 +2308,7 @@ server.tool(
       .optional()
       .describe("Vertical sizing mode (HUG for frames/text only, FILL for auto-layout children only)")
   },
-  async ({ nodeId, layoutSizingHorizontal, layoutSizingVertical }: any) => {
+  async ({ nodeId, layoutSizingHorizontal, layoutSizingVertical }) => {
     try {
       const result = await sendCommandToFigma("set_layout_sizing", {
         nodeId,
@@ -2383,7 +2356,7 @@ server.tool(
     itemSpacing: z.number().optional().describe("Distance between children. Note: This value will be ignored if primaryAxisAlignItems is set to SPACE_BETWEEN."),
     counterAxisSpacing: z.number().optional().describe("Distance between wrapped rows/columns. Only works when layoutWrap is set to WRAP.")
   },
-  async ({ nodeId, itemSpacing, counterAxisSpacing}: any) => {
+  async ({ nodeId, itemSpacing, counterAxisSpacing}) => {
     try {
       const params: any = { nodeId };
       if (itemSpacing !== undefined) params.itemSpacing = itemSpacing;
@@ -2449,7 +2422,7 @@ server.tool(
   {
     connectorId: z.string().optional().describe("The ID of the connector node to set as default")
   },
-  async ({ connectorId }: any) => {
+  async ({ connectorId }) => {
     try {
       const result = await sendCommandToFigma("set_default_connector", {
         connectorId
@@ -2487,7 +2460,7 @@ server.tool(
       text: z.string().optional().describe("Optional text to display on the connector")
     })).describe("Array of node connections to create")
   },
-  async ({ connections }: any) => {
+  async ({ connections }) => {
     try {
       if (!connections || connections.length === 0) {
         return {
@@ -2532,7 +2505,7 @@ server.tool(
   {
     nodeId: z.string().describe("The ID of the node to focus on"),
   },
-  async ({ nodeId }: any) => {
+  async ({ nodeId }) => {
     try {
       const result = await sendCommandToFigma("set_focus", { nodeId });
       const typedResult = result as { name: string; id: string };
@@ -2564,7 +2537,7 @@ server.tool(
   {
     nodeIds: z.array(z.string()).describe("Array of node IDs to select"),
   },
-  async ({ nodeIds }: any) => {
+  async ({ nodeIds }) => {
     try {
       const result = await sendCommandToFigma("set_selections", { nodeIds });
       const typedResult = result as { selectedNodes: Array<{ name: string; id: string }>; count: number };
@@ -2593,7 +2566,7 @@ server.tool(
 server.prompt(
   "reaction_to_connector_strategy",
   "Strategy for converting Figma prototype reactions to connector lines using the output of 'get_reactions'",
-  (extra) => {
+  () => {
     return {
       messages: [
         {
@@ -2741,204 +2714,6 @@ type FigmaCommand =
   | "apply_style"
   | "bind_color_variable";
 
-type CommandParams = {
-  get_document_info: Record<string, never>;
-  get_selection: Record<string, never>;
-  get_node_info: { nodeId: string };
-  get_nodes_info: { nodeIds: string[] };
-  create_rectangle: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    name?: string;
-    parentId?: string;
-  };
-  create_frame: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    name?: string;
-    parentId?: string;
-    fillColor?: { r: number; g: number; b: number; a?: number };
-    strokeColor?: { r: number; g: number; b: number; a?: number };
-    strokeWeight?: number;
-  };
-  create_text: {
-    x: number;
-    y: number;
-    text: string;
-    fontSize?: number;
-    fontWeight?: number;
-    fontColor?: { r: number; g: number; b: number; a?: number };
-    name?: string;
-    parentId?: string;
-  };
-  set_fill_color: {
-    nodeId: string;
-    r: number;
-    g: number;
-    b: number;
-    a?: number;
-  };
-  set_stroke_color: {
-    nodeId: string;
-    r: number;
-    g: number;
-    b: number;
-    a?: number;
-    weight?: number;
-  };
-  move_node: {
-    nodeId: string;
-    x: number;
-    y: number;
-  };
-  resize_node: {
-    nodeId: string;
-    width: number;
-    height: number;
-  };
-  delete_node: {
-    nodeId: string;
-  };
-  delete_multiple_nodes: {
-    nodeIds: string[];
-  };
-  get_styles: Record<string, never>;
-  get_local_components: Record<string, never>;
-  get_team_components: Record<string, never>;
-  create_component_instance: {
-    componentKey: string;
-    x: number;
-    y: number;
-  };
-  get_instance_overrides: {
-    instanceNodeId: string | null;
-  };
-  set_instance_overrides: {
-    targetNodeIds: string[];
-    sourceInstanceId: string;
-  };
-  export_node_as_image: {
-    nodeId: string;
-    format?: "PNG" | "JPG" | "SVG" | "PDF";
-    scale?: number;
-  };
-  execute_code: {
-    code: string;
-  };
-  set_corner_radius: {
-    nodeId: string;
-    radius: number;
-    corners?: boolean[];
-  };
-  clone_node: {
-    nodeId: string;
-    x?: number;
-    y?: number;
-  };
-  set_text_content: {
-    nodeId: string;
-    text: string;
-  };
-  scan_text_nodes: {
-    nodeId: string;
-    useChunking: boolean;
-    chunkSize: number;
-  };
-  set_multiple_text_contents: {
-    nodeId: string;
-    text: Array<{ nodeId: string; text: string }>;
-  };
-  get_annotations: {
-    nodeId?: string;
-    includeCategories?: boolean;
-  };
-  set_annotation: {
-    nodeId: string;
-    annotationId?: string;
-    labelMarkdown: string;
-    categoryId?: string;
-    properties?: Array<{ type: string }>;
-  };
-  set_multiple_annotations: SetMultipleAnnotationsParams;
-  scan_nodes_by_types: {
-    nodeId: string;
-    types: Array<string>;
-  };
-  get_reactions: { nodeIds: string[] };
-  set_default_connector: {
-    connectorId?: string | undefined;
-  };
-  create_connections: {
-    connections: Array<{
-      startNodeId: string;
-      endNodeId: string;
-      text?: string;
-    }>;
-  };
-  set_focus: {
-    nodeId: string;
-  };
-  set_selections: {
-    nodeIds: string[];
-  };
-  set_image_fill: {
-    nodeId: string;
-    imageBase64: string;
-    scaleMode?: "FILL" | "FIT" | "CROP" | "TILE";
-  };
-  rename_node: {
-    nodeId: string;
-    name: string;
-  };
-  create_section: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    name?: string;
-  };
-  set_parent: {
-    nodeId: string;
-    parentId: string;
-    x?: number;
-    y?: number;
-    index?: number;
-  };
-
-};
-
-
-// Helper function to process Figma node responses
-function processFigmaNodeResponse(result: unknown): any {
-  if (!result || typeof result !== "object") {
-    return result;
-  }
-
-  // Check if this looks like a node response
-  const resultObj = result as Record<string, unknown>;
-  if ("id" in resultObj && typeof resultObj.id === "string") {
-    // It appears to be a node response, log the details
-    console.info(
-      `Processed Figma node: ${resultObj.name || "Unknown"} (ID: ${resultObj.id
-      })`
-    );
-
-    if ("x" in resultObj && "y" in resultObj) {
-      console.debug(`Node position: (${resultObj.x}, ${resultObj.y})`);
-    }
-
-    if ("width" in resultObj && "height" in resultObj) {
-      console.debug(`Node dimensions: ${resultObj.width}×${resultObj.height}`);
-    }
-  }
-
-  return result;
-}
-
 type PluginMessage =
   | { type: "file"; fileKey: string; fileName: string }
   | { type: "result"; id: string; result: unknown }
@@ -3051,7 +2826,7 @@ function sendCommandToFigma(
       return;
     }
 
-    const id = uuidv4();
+    const id = crypto.randomUUID();
     const timeout = setTimeout(() => {
       if (!pendingRequests.delete(id)) return;
       logger.error("Command to Figma timed out", { id, command, seconds: timeoutMs / 1000 });
@@ -3098,7 +2873,7 @@ server.tool(
       .optional()
       .describe("How the image fills the node (default: FILL)"),
   },
-  async ({ nodeId, imagePath, imageUrl, imageBase64, scaleMode }: any) => {
+  async ({ nodeId, imagePath, imageUrl, imageBase64, scaleMode }) => {
     try {
       const sources = [imagePath, imageUrl, imageBase64].filter(
         (source) => source !== undefined && source !== ""
@@ -3171,7 +2946,7 @@ server.tool(
     nodeId: z.string().describe("The ID of the node to rename"),
     name: z.string().describe("The new name for the node"),
   },
-  async ({ nodeId, name }: any) => {
+  async ({ nodeId, name }) => {
     try {
       const result = await sendCommandToFigma("rename_node", { nodeId, name });
       const typedResult = result as { previousName: string; name: string };
@@ -3208,7 +2983,7 @@ server.tool(
     height: z.number().describe("Height of the section"),
     name: z.string().optional().describe("Optional name for the section"),
   },
-  async ({ x, y, width, height, name }: any) => {
+  async ({ x, y, width, height, name }) => {
     try {
       const result = await sendCommandToFigma("create_section", {
         x,
@@ -3256,7 +3031,7 @@ server.tool(
       .optional()
       .describe("Optional child index to insert at (default: appended as last child)"),
   },
-  async ({ nodeId, parentId, x, y, index }: any) => {
+  async ({ nodeId, parentId, x, y, index }) => {
     try {
       const result = await sendCommandToFigma("set_parent", {
         nodeId,

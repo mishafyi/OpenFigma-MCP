@@ -3105,8 +3105,7 @@ async function setAnnotation(params) {
     console.log("=== setAnnotation Debug Start ===");
     console.log("Input params:", JSON.stringify(params, null, 2));
 
-    const { nodeId, annotationId, labelMarkdown, categoryId, properties } =
-      params;
+    const { nodeId, labelMarkdown, categoryId, properties } = params;
 
     // Validate required parameters
     if (!nodeId) {
@@ -4435,9 +4434,6 @@ async function createConnections(params) {
   const results = [];
   let processedCount = 0;
   const totalCount = connections.length;
-  
-  // Preload fonts (used for text if provided)
-  let fontLoaded = false;
   
   for (let i = 0; i < connections.length; i++) {
     try {

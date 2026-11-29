@@ -1,7 +1,7 @@
 {
   "name": "openfigma-mcp",
   "description": "OpenFigma MCP: an MCP server and Figma plugin that let AI agents read and edit Figma files",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "module": "dist/server.js",
   "main": "dist/server.js",
   "bin": {
@@ -22,13 +22,11 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "bun-types": "^1.2.5",
     "tsup": "^8.4.0",
     "typescript": "^5.0.0"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.13.1",
-    "uuid": "latest",
     "ws": "latest",
     "zod": "3.22.4"
   }
