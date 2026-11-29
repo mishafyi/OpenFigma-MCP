@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "OpenFigma-MCP": {
+      "command": "bun",
+      "args": [
+        "src/server/server.ts"
+      ]
+    }
+  }
+}
