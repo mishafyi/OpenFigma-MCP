@@ -86,8 +86,8 @@ start without it (`KitsFolderMissingError`), and names it in its MCP instruction
 ## Publishing (maintainers)
 
 The public repo, [mishafyi/OpenFigma-MCP](https://github.com/mishafyi/OpenFigma-MCP), has a history of its own: each
-release is one commit of the working branch's tree on top of its `main`. The full history stays in the private
-mishafyi/OpenFigma-MCP-private (`origin` in the maintainer's checkout).
+push, a release or a docs change, is one commit of the working branch's tree on top of its `main`. The full history
+stays in the private mishafyi/OpenFigma-MCP-private (`origin` in the maintainer's checkout).
 
 ```bash
 PUBLIC=https://github.com/mishafyi/OpenFigma-MCP.git
@@ -108,13 +108,13 @@ gh release create v<version> -R mishafyi/OpenFigma-MCP --target main --title "<v
 ```
 
 npm waits for the 2FA approval only in a terminal, so `script` gives it one; the link lasts a few minutes, and opened
-late it answers "not found". `skills/openfigma/SKILL.md` is the skill skills.sh lists.
+late it answers "not found". A 404 on the publish's PUT, or E401 from `npm whoami`, means the CLI's login has
+expired: `npm login` first. A new version can take a few minutes to install from npm, so the registry step waits
+until `npm view @mishafyi/openfigma-mcp version --prefer-online` shows it. `skills/openfigma/SKILL.md` is the
+skill skills.sh lists.
 
-A publish that fails with 404 on its PUT, or `npm whoami` with E401, means the CLI's login session has expired: run
-`npm login` first.
-
-Glama lists the server (https://glama.ai/mcp/servers/mishafyi/OpenFigma-MCP) and builds its Docker image from the
-public repo with the settings on its admin Dockerfile tab: build steps `["pnpm install", "pnpm run build"]`, CMD
+Glama (https://glama.ai/mcp/servers/mishafyi/OpenFigma-MCP) builds the server's Docker image from the public repo with
+the settings on its admin Dockerfile tab: build steps `["pnpm install", "pnpm run build"]`, CMD
 `["mcp-proxy", "--", "node", "dist/server.js"]` (the `start` script runs bun, which Glama's image lacks). After a
-release, Sync Server on the Repository tab rereads the repo, and Build & Release on the Dockerfile tab, which the
-maintainer presses, tests and releases the new version.
+release, Sync Server on the Repository tab rereads the repo, and the maintainer presses Build & Release on the
+Dockerfile tab, which tests and releases the new version.
