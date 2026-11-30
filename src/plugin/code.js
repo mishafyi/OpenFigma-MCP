@@ -1049,7 +1049,7 @@ async function createFrame(params) {
         g: parseFloat(fillColor.g) || 0,
         b: parseFloat(fillColor.b) || 0,
       },
-      opacity: parseFloat(fillColor.a) || 1,
+      opacity: fillColor.a === undefined ? 1 : parseFloat(fillColor.a),
     };
     frame.fills = [paintStyle];
   }
@@ -1063,7 +1063,7 @@ async function createFrame(params) {
         g: parseFloat(strokeColor.g) || 0,
         b: parseFloat(strokeColor.b) || 0,
       },
-      opacity: parseFloat(strokeColor.a) || 1,
+      opacity: strokeColor.a === undefined ? 1 : parseFloat(strokeColor.a),
     };
     frame.strokes = [strokeStyle];
   }
@@ -1152,7 +1152,7 @@ async function createText(params) {
       g: parseFloat(fontColor.g) || 0,
       b: parseFloat(fontColor.b) || 0,
     },
-    opacity: parseFloat(fontColor.a) || 1,
+    opacity: fontColor.a === undefined ? 1 : parseFloat(fontColor.a),
   };
   textNode.fills = [paintStyle];
 
@@ -1200,7 +1200,7 @@ async function setFillColor(params) {
     r: parseFloat(r) || 0,
     g: parseFloat(g) || 0,
     b: parseFloat(b) || 0,
-    a: parseFloat(a) || 1,
+    a: a === undefined ? 1 : parseFloat(a),
   };
 
   // Set fill

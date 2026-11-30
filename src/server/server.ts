@@ -560,7 +560,7 @@ server.tool(
     try {
       const result = await sendCommandToFigma("set_fill_color", {
         nodeId,
-        color: { r, g, b, a: a || 1 },
+        color: { r, g, b, a: a ?? 1 },
       });
       const typedResult = result as { name: string };
       return {
@@ -568,7 +568,7 @@ server.tool(
           {
             type: "text",
             text: `Set fill color of node "${typedResult.name
-              }" to RGBA(${r}, ${g}, ${b}, ${a || 1})`,
+              }" to RGBA(${r}, ${g}, ${b}, ${a ?? 1})`,
           },
         ],
       };
@@ -603,7 +603,7 @@ server.tool(
     try {
       const result = await sendCommandToFigma("set_stroke_color", {
         nodeId,
-        color: { r, g, b, a: a || 1 },
+        color: { r, g, b, a: a ?? 1 },
         weight: weight || 1,
       });
       const typedResult = result as { name: string };
@@ -612,7 +612,7 @@ server.tool(
           {
             type: "text",
             text: `Set stroke color of node "${typedResult.name
-              }" to RGBA(${r}, ${g}, ${b}, ${a || 1}) with weight ${weight || 1}`,
+              }" to RGBA(${r}, ${g}, ${b}, ${a ?? 1}) with weight ${weight || 1}`,
           },
         ],
       };
@@ -3399,7 +3399,7 @@ registerFigmaTool(
 
 server.tool(
   "export_node_to_file",
-  "Export a node or slice to a file on this Mac (PNG, JPG, SVG or PDF), keeping the image out of the conversation",
+  "Export a node or slice to a file on disk (PNG, JPG, SVG or PDF), keeping the image out of the conversation",
   {
     nodeId: z.string().describe("The node or slice to export"),
     path: z.string().describe("Absolute output path, including the file name"),
