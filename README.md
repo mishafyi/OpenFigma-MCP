@@ -12,7 +12,8 @@ Claude Code session ←(stdio)→ MCP server on a port from 3155–3164 ←(WebS
 
 - Each MCP server (one per Claude Code session or script) listens on the first free port from 3155 to 3164.
 - The plugin connects to every server that answers and tells it the file's key: the ID after `/design/` in the file's
-  URL. It looks again every 2 seconds, so new sessions get connected without any action.
+  URL. To find sessions that start later, it asks a connected server every 2 seconds which ports have servers, so new
+  sessions get connected without any action and Figma's console stays free of failed connections.
 - A session picks its file with `join_channel` and the file key. Its commands go only to that file's plugin, and the
   answers come back only to that session.
 - Figma starts a plugin only when someone runs it, so run the plugin once after opening a file.

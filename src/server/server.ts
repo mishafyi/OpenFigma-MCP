@@ -8,6 +8,7 @@ import WebSocket, { WebSocketServer } from "ws";
 import { readFile, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import { basename } from "path";
+import { Socket } from "net";
 import { fileURLToPath } from "url";
 
 // Define interface for command progress updates
@@ -2762,10 +2763,36 @@ type PluginMessage =
   | { type: "file"; fileKey: string; fileName: string }
   | { type: "result"; id: string; result: unknown }
   | { type: "error"; id: string; error: string }
-  | { type: "progress"; id: string; data: CommandProgressUpdate };
+  | { type: "progress"; id: string; data: CommandProgressUpdate }
+  | { type: "list_servers" };
 
 const connectedFiles = (): string =>
   [...files].map(([fileKey, file]) => `${file.fileName} (${fileKey})`).join(", ") || "none";
+
+// The ports in PORTS where something accepts a connection: the servers of other sessions, which the plugin then joins.
+// A free port refuses, the expected answer, so only other failures are logged.
+function livePorts(): Promise<number[]> {
+  const probes = PORTS.map(
+    (port) =>
+      new Promise<number | null>((resolve) => {
+        const probe = new Socket();
+        probe.setTimeout(1000, () => {
+          logger.warn("A port took over 1 s to accept a connection", { port });
+          probe.destroy();
+          resolve(null);
+        });
+        probe.once("error", (error: NodeJS.ErrnoException) => {
+          if (error.code !== "ECONNREFUSED") logger.warn("Port check failed", { port, error: error.message });
+          resolve(null);
+        });
+        probe.connect(port, "127.0.0.1", () => {
+          probe.destroy();
+          resolve(port);
+        });
+      })
+  );
+  return Promise.all(probes).then((ports) => ports.filter((port): port is number => port !== null));
+}
 
 function listenOn(port: number): Promise<WebSocketServer> {
   return new Promise((resolve, reject) => {
@@ -2790,7 +2817,7 @@ async function listenForPlugins(): Promise<number> {
 }
 
 function acceptPlugin(socket: WebSocket): void {
-  socket.send(JSON.stringify({ type: "hello", server: "openfigma", name: basename(process.cwd()) }));
+  socket.send(JSON.stringify({ type: "hello", server: "openfigma", name: basename(process.cwd()), listsServers: true }));
   socket.on("message", (data) => {
     try {
       handlePluginMessage(socket, JSON.parse(data.toString()) as PluginMessage);
@@ -2817,6 +2844,10 @@ function handlePluginMessage(socket: WebSocket, message: PluginMessage): void {
   if (message.type === "file") {
     files.set(message.fileKey, { socket, fileName: message.fileName });
     logger.info("Plugin connected", { fileKey: message.fileKey, fileName: message.fileName });
+    return;
+  }
+  if (message.type === "list_servers") {
+    void livePorts().then((ports) => socket.send(JSON.stringify({ type: "servers", ports })));
     return;
   }
   const request = pendingRequests.get(message.id);

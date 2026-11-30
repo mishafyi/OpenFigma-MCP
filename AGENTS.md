@@ -34,9 +34,11 @@ connect and announce their file; `join_channel` picks the file by key, and each 
 a UUID, tracked in `pendingRequests` until the plugin answers on the same connection.
 ### Figma Plugin (`src/plugin/`)
 Runs inside Figma. `code.js` is the plugin main thread, handling the commands through a dispatcher. `ui.html` connects to
-every port in the range that answers (retrying every 2 s), sends the file key (`figma.fileKey`, which needs
-`enablePrivatePluginApi` in the manifest), and returns each command's progress, result or error on the connection it
-came from. `manifest.json` lists the same ports one by one: Figma has no wildcard for ports. The plugin is **not
+every port in the range that answers, sends the file key (`figma.fileKey`, which needs `enablePrivatePluginApi` in the
+manifest), and returns each command's progress, result or error on the connection it came from. To find servers that
+start later, it asks a connected server every 2 s which ports have servers (`list_servers`) and tries the ports itself
+only while no connected server can answer: Chrome logs each refused WebSocket in Figma's console, and no code can hide
+that line. `manifest.json` lists the same ports one by one: Figma has no wildcard for ports. The plugin is **not
 built/bundled**: `code.js` is the runtime artifact. Saving `code.js` or `ui.html` while the plugin runs makes Figma
 reload it, and it reconnects by itself. `ui.html` also sends anonymous usage events to the project's GA4 property over
 the Measurement Protocol (`plugin_open`, `channel_join`, `command_executed`), with the client ID `code.js` keeps in
@@ -48,8 +50,10 @@ never in `src/`. The server finds the folder from its own location (`src/server/
 start without it (`KitsFolderMissingError`), and names it in its MCP instructions.
 
 ### Protocol
-- Server → plugin: `{type: "hello", server: "openfigma", name}` on connect, then `{type: "command", id, command, params}`
-- Plugin → server: `{type: "file", fileKey, fileName}` after the hello, then `{type: "progress" | "result" | "error", id, …}`
+- Server → plugin: `{type: "hello", server: "openfigma", name, listsServers: true}` on connect, then
+  `{type: "command", id, command, params}`, and `{type: "servers", ports}` in answer to `list_servers`
+- Plugin → server: `{type: "file", fileKey, fileName}` after the hello, then `{type: "progress" | "result" | "error", id, …}`,
+  and `{type: "list_servers"}`
 
 ## Key Patterns
 

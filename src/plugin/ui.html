@@ -353,6 +353,8 @@
         paused: false,
         sockets: new Map(), // port → WebSocket, while connecting or connected
         sessions: new Map(), // port → session name, once its server has said hello
+        listingPorts: new Set(), // ports whose server lists the others (its hello says listsServers)
+        retryTimer: null, // the pending pass over every port, while no connected server lists the others
         commandSockets: new Map(), // command id → the socket it came from, so replies go back there
         commandTracking: new Map(),
       };
@@ -477,20 +479,30 @@
               return;
             }
             state.sessions.set(port, data.name);
+            if (data.listsServers) state.listingPorts.add(port);
             socket.send(JSON.stringify({ type: "file", fileKey: state.fileKey, fileName: state.fileName }));
             analytics.track("channel_join", { port });
             renderStatus();
           } else if (data.type === "command") {
             runCommand(socket, data);
+          } else if (data.type === "servers") {
+            data.ports.forEach(connectPort);
           }
         };
         socket.onclose = () => {
           state.sockets.delete(port);
+          state.listingPorts.delete(port);
           if (state.sessions.delete(port)) {
             console.warn(`Session on port ${port} disconnected`);
             renderStatus();
           }
-          if (!state.paused) setTimeout(() => connectPort(port), RETRY_MS);
+          // With no connected server to list the others, the plugin tries every port itself, one pass at a time.
+          if (!state.paused && state.listingPorts.size === 0 && !state.retryTimer) {
+            state.retryTimer = setTimeout(() => {
+              state.retryTimer = null;
+              if (state.listingPorts.size === 0) PORTS.forEach(connectPort);
+            }, RETRY_MS);
+          }
         };
       }
 
@@ -505,6 +517,13 @@
         state.sockets.forEach((socket) => socket.close());
         renderStatus();
       }
+
+      // A server that lists the others is asked which ports have servers, instead of the plugin trying every port:
+      // Chrome logs each refused WebSocket in the console, and no code can hide that line.
+      setInterval(() => {
+        const [port] = state.listingPorts;
+        if (!state.paused && port !== undefined) state.sockets.get(port).send(JSON.stringify({ type: "list_servers" }));
+      }, RETRY_MS);
 
       function runCommand(socket, data) {
         state.commandSockets.set(data.id, socket);
