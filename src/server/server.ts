@@ -137,7 +137,7 @@ server.tool(
 // Selection Tool
 server.tool(
   "get_selection",
-  "Get information about the current selection in Figma",
+  "List the current page's selected nodes: ID, name, type and visibility",
   {},
   async () => {
     try {
@@ -167,7 +167,7 @@ server.tool(
 // Read My Design Tool
 server.tool(
   "read_my_design",
-  "Get detailed information about the current selection in Figma, including all node details",
+  "Get each selected node's details, as get_node_info gives them",
   {},
   async () => {
     try {
@@ -197,7 +197,7 @@ server.tool(
 // Node Info Tool
 server.tool(
   "get_node_info",
-  "Get detailed information about a specific node in Figma",
+  "Get a node and its subtree as Figma's REST JSON, trimmed, with its component, styles, text styles, bound variables and layout",
   {
     nodeId: z.string().describe("The ID of the node to get information about"),
   },
@@ -229,7 +229,7 @@ server.tool(
 // Nodes Info Tool
 server.tool(
   "get_nodes_info",
-  "Get detailed information about multiple nodes in Figma",
+  "get_node_info for several nodes; IDs that aren't found are left out",
   {
     nodeIds: z.array(z.string()).describe("Array of node IDs to get information about")
   },
@@ -267,7 +267,7 @@ server.tool(
 // Create Rectangle Tool
 server.tool(
   "create_rectangle",
-  "Create a new rectangle in Figma",
+  "Create a rectangle",
   {
     x: z.number().describe("X position"),
     y: z.number().describe("Y position"),
@@ -314,7 +314,7 @@ server.tool(
 // Create Frame Tool
 server.tool(
   "create_frame",
-  "Create a new frame in Figma",
+  "Create a frame, optionally with a fill, a stroke and auto layout",
   {
     x: z.number().describe("X position"),
     y: z.number().describe("Y position"),
@@ -465,7 +465,7 @@ const textOptions = {
 // Create Text Tool
 server.tool(
   "create_text",
-  "Create a new text element in Figma",
+  "Create a text node, in Inter unless fontFamily sets the font",
   {
     x: z.number().describe("X position"),
     y: z.number().describe("Y position"),
@@ -474,7 +474,7 @@ server.tool(
     fontWeight: z
       .number()
       .optional()
-      .describe("Font weight (e.g., 400 for Regular, 700 for Bold)"),
+      .describe("Font weight, e.g. 400 Regular, 700 Bold (default 400); ignored when fontStyle is set"),
     fontColor: z
       .object({
         r: z.number().min(0).max(1).describe("Red component (0-1)"),
@@ -538,7 +538,7 @@ server.tool(
 // Set Fill Color Tool
 server.tool(
   "set_fill_color",
-  "Set the fill color of a node in Figma can be TextNode or FrameNode",
+  "Replace a node's fills with one solid colour",
   {
     nodeId: z.string().describe("The ID of the node to modify"),
     r: z.number().min(0).max(1).describe("Red component (0-1)"),
@@ -579,14 +579,14 @@ server.tool(
 // Set Stroke Color Tool
 server.tool(
   "set_stroke_color",
-  "Set the stroke color of a node in Figma",
+  "Replace a node's strokes with one solid colour",
   {
     nodeId: z.string().describe("The ID of the node to modify"),
     r: z.number().min(0).max(1).describe("Red component (0-1)"),
     g: z.number().min(0).max(1).describe("Green component (0-1)"),
     b: z.number().min(0).max(1).describe("Blue component (0-1)"),
     a: z.number().min(0).max(1).optional().describe("Alpha component (0-1)"),
-    weight: z.number().positive().optional().describe("Stroke weight"),
+    weight: z.number().positive().optional().describe("Stroke weight; 1 when omitted"),
   },
   async ({ nodeId, r, g, b, a, weight }) => {
     try {
@@ -622,7 +622,7 @@ server.tool(
 // Move Node Tool
 server.tool(
   "move_node",
-  "Move a node to a new position in Figma",
+  "Set a node's position, relative to its parent",
   {
     nodeId: z.string().describe("The ID of the node to move"),
     x: z.number().describe("New X position"),
@@ -657,11 +657,11 @@ server.tool(
 // Clone Node Tool
 server.tool(
   "clone_node",
-  "Clone an existing node in Figma",
+  "Duplicate a node into the same parent, on top of its siblings",
   {
     nodeId: z.string().describe("The ID of the node to clone"),
-    x: z.number().optional().describe("New X position for the clone"),
-    y: z.number().optional().describe("New Y position for the clone")
+    x: z.number().optional().describe("X position of the copy; needs y"),
+    y: z.number().optional().describe("Y position of the copy; needs x")
   },
   async ({ nodeId, x, y }) => {
     try {
@@ -691,7 +691,7 @@ server.tool(
 // Resize Node Tool
 server.tool(
   "resize_node",
-  "Resize a node in Figma",
+  "Resize a node",
   {
     nodeId: z.string().describe("The ID of the node to resize"),
     width: z.number().positive().describe("New width"),
@@ -730,7 +730,7 @@ server.tool(
 // Delete Node Tool
 server.tool(
   "delete_node",
-  "Delete a node from Figma",
+  "Delete a node",
   {
     nodeId: z.string().describe("The ID of the node to delete"),
   },
@@ -762,7 +762,7 @@ server.tool(
 // Delete Multiple Nodes Tool
 server.tool(
   "delete_multiple_nodes",
-  "Delete multiple nodes from Figma at once",
+  "Delete several nodes",
   {
     nodeIds: z.array(z.string()).describe("Array of node IDs to delete"),
   },
@@ -794,14 +794,14 @@ server.tool(
 // Export Node as Image Tool
 server.tool(
   "export_node_as_image",
-  "Export a node as an image from Figma",
+  "Export a node and return the image in the conversation; export_node_to_file keeps it out",
   {
     nodeId: z.string().describe("The ID of the node to export"),
     format: z
       .enum(["PNG", "JPG", "SVG", "PDF"])
       .optional()
-      .describe("Export format"),
-    scale: z.number().positive().optional().describe("Export scale"),
+      .describe("Default PNG"),
+    scale: z.number().positive().optional().describe("PNG and JPG only; default 1"),
   },
   async ({ nodeId, format, scale }) => {
     try {
@@ -838,7 +838,7 @@ server.tool(
 // Set Text Content Tool
 server.tool(
   "set_text_content",
-  "Set the text content of an existing text node in Figma",
+  "Replace a text node's text",
   {
     nodeId: z.string().describe("The ID of the text node to modify"),
     text: z.string().describe("New text content"),
@@ -875,7 +875,7 @@ server.tool(
 // Get Styles Tool
 server.tool(
   "get_styles",
-  "Get all styles from the current Figma document",
+  "Get the document's local styles: colours, texts, effects and grids",
   {},
   async () => {
     try {
@@ -970,7 +970,7 @@ server.tool(
 // Get Local Components Tool
 server.tool(
   "get_local_components",
-  "Get all local components from the Figma document",
+  "List every local component: ID, name and key",
   {},
   async () => {
     try {
@@ -1065,10 +1065,10 @@ server.tool(
 // Get Annotations Tool
 server.tool(
   "get_annotations",
-  "Get all annotations in the current document or specific node",
+  "Get the annotations on a node and its descendants",
   {
-    nodeId: z.string().describe("node ID to get annotations for specific node"),
-    includeCategories: z.boolean().optional().default(true).describe("Whether to include category information")
+    nodeId: z.string().describe("The node to read"),
+    includeCategories: z.boolean().optional().default(true).describe("Also return the document's annotation categories (default true)")
   },
   async ({ nodeId, includeCategories }) => {
     try {
@@ -1100,7 +1100,7 @@ server.tool(
 // Set Annotation Tool
 server.tool(
   "set_annotation",
-  "Create or update an annotation",
+  "Set a node's annotation, replacing any it has",
   {
     nodeId: z.string().describe("The ID of the node to annotate"),
     labelMarkdown: z.string().describe("The annotation text in markdown format"),
@@ -1141,11 +1141,11 @@ server.tool(
 // Set Multiple Annotations Tool
 server.tool(
   "set_multiple_annotations",
-  "Set multiple annotations parallelly in a node",
+  "Annotate several nodes, one after another; each annotation replaces those on its node",
   {
     nodeId: z
       .string()
-      .describe("The ID of the node containing the elements to annotate"),
+      .describe("The node they sit in; only reported back"),
     annotations: z
       .array(
         z.object({
@@ -1157,7 +1157,7 @@ server.tool(
           })).optional().describe("Additional properties for the annotation")
         })
       )
-      .describe("Array of annotations to apply"),
+      .describe("One annotation per node"),
   },
   async ({ nodeId, annotations }) => {
     try {
@@ -1250,10 +1250,10 @@ server.tool(
 // Create Component Instance Tool
 server.tool(
   "create_component_instance",
-  "Create an instance of a component in Figma. For LOCAL components (from get_local_components), use componentId with the id field. For published LIBRARY components, use componentKey with the publishedKey field.",
+  "Create an instance of a component: a local one by componentId, a published one by componentKey",
   {
-    componentId: z.string().optional().describe("ID of a local component (use the id field from get_local_components result). Use this for unpublished/local components."),
-    componentKey: z.string().optional().describe("Key of a published library component to instantiate (use the publishedKey field from get_local_components result). Only works for published components."),
+    componentId: z.string().optional().describe("A local component's ID (id from get_local_components)"),
+    componentKey: z.string().optional().describe("A published component's key (key from get_local_components, or a library's)"),
     x: z.number().describe("X position"),
     y: z.number().describe("Y position"),
     parentId: z.string().optional().describe("Optional parent node ID to place the instance into"),
@@ -1293,9 +1293,9 @@ server.tool(
 // Copy Instance Overrides Tool
 server.tool(
   "get_instance_overrides",
-  "Get all override properties from a selected component instance. These overrides can be applied to other instances, which will swap them to match the source component.",
+  "List an instance's overrides",
   {
-    nodeId: z.string().optional().describe("Optional ID of the component instance to get overrides from. If not provided, currently selected instance will be used."),
+    nodeId: z.string().optional().describe("The instance; the selected one when omitted"),
   },
   async ({ nodeId }) => {
     try {
@@ -1330,10 +1330,10 @@ server.tool(
 // Set Instance Overrides Tool
 server.tool(
   "set_instance_overrides",
-  "Apply previously copied overrides to selected component instances. Target instances will be swapped to the source component and all copied override properties will be applied.",
+  "Copy a source instance's overrides onto target instances, switching each target to the source's main component",
   {
-    sourceInstanceId: z.string().describe("ID of the source component instance"),
-    targetNodeIds: z.array(z.string()).describe("Array of target instance IDs. Currently selected instances will be used.")
+    sourceInstanceId: z.string().describe("The instance to copy from"),
+    targetNodeIds: z.array(z.string()).describe("The instances to change")
   },
   async ({ sourceInstanceId, targetNodeIds }) => {
     try {
@@ -1380,7 +1380,7 @@ server.tool(
 // Set Corner Radius Tool
 server.tool(
   "set_corner_radius",
-  "Set the corner radius of a node in Figma",
+  "Set a node's corner radius, on all corners or the chosen ones",
   {
     nodeId: z.string().describe("The ID of the node to modify"),
     radius: z.number().min(0).describe("Corner radius value"),
@@ -1537,7 +1537,7 @@ server.prompt(
 // Text Node Scanning Tool
 server.tool(
   "scan_text_nodes",
-  "Scan all text nodes in the selected Figma node",
+  "List the text nodes inside a node: text, font, position, size and layer path",
   {
     nodeId: z.string().describe("ID of the node to scan"),
   },
@@ -1614,7 +1614,7 @@ server.tool(
 // Node Type Scanning Tool
 server.tool(
   "scan_nodes_by_types",
-  "Scan for child nodes with specific types in the selected Figma node",
+  "Find a node's descendants of the given types, with their bounding boxes",
   {
     nodeId: z.string().describe("ID of the node to scan"),
     types: z.array(z.string()).describe("Array of node types to find in the child nodes (e.g. ['COMPONENT', 'FRAME'])")
@@ -1830,11 +1830,11 @@ Remember that text is never just text—it's a core design element that must wor
 // Set Multiple Text Contents Tool
 server.tool(
   "set_multiple_text_contents",
-  "Set multiple text contents parallelly in a node",
+  "Set the text of several text nodes, five at a time",
   {
     nodeId: z
       .string()
-      .describe("The ID of the node containing the text nodes to replace"),
+      .describe("The node they sit in; only reported back"),
     text: z
       .array(
         z.object({
@@ -1842,7 +1842,7 @@ server.tool(
           text: z.string().describe("The replacement text"),
         })
       )
-      .describe("Array of text node IDs and their replacement texts"),
+      .describe("Text node IDs and their new text"),
   },
   async ({ nodeId, text }) => {
     try {
@@ -2150,7 +2150,7 @@ This strategy enables transferring content and property overrides from a source 
 // Set Layout Mode Tool
 server.tool(
   "set_layout_mode",
-  "Set the layout mode and wrap behavior of a frame in Figma",
+  "Set a frame's auto layout direction and wrap",
   {
     nodeId: z.string().describe("The ID of the frame to modify"),
     layoutMode: z.enum(["NONE", "HORIZONTAL", "VERTICAL"]).describe("Layout mode for the frame"),
@@ -2188,7 +2188,7 @@ server.tool(
 // Set Padding Tool
 server.tool(
   "set_padding",
-  "Set padding values for an auto-layout frame in Figma",
+  "Set an auto-layout frame's padding",
   {
     nodeId: z.string().describe("The ID of the frame to modify"),
     paddingTop: z.number().optional().describe("Top padding value"),
@@ -2242,7 +2242,7 @@ server.tool(
 // Set Axis Align Tool
 server.tool(
   "set_axis_align",
-  "Set primary and counter axis alignment for an auto-layout frame in Figma",
+  "Set an auto-layout frame's primary and counter axis alignment",
   {
     nodeId: z.string().describe("The ID of the frame to modify"),
     primaryAxisAlignItems: z
@@ -2296,7 +2296,7 @@ server.tool(
 // Set Layout Sizing Tool
 server.tool(
   "set_layout_sizing",
-  "Set horizontal and vertical sizing modes for an auto-layout frame in Figma",
+  "Set an auto-layout frame's horizontal and vertical sizing",
   {
     nodeId: z.string().describe("The ID of the frame to modify"),
     layoutSizingHorizontal: z
@@ -2350,7 +2350,7 @@ server.tool(
 // Set Item Spacing Tool
 server.tool(
   "set_item_spacing",
-  "Set distance between children in an auto-layout frame",
+  "Set the spacing between an auto-layout frame's children, and between wrapped rows",
   {
     nodeId: z.string().describe("The ID of the frame to modify"),
     itemSpacing: z.number().optional().describe("Distance between children. Note: This value will be ignored if primaryAxisAlignItems is set to SPACE_BETWEEN."),
@@ -2418,9 +2418,9 @@ server.tool(
 // Create Connectors Tool
 server.tool(
   "set_default_connector",
-  "Set a copied connector node as the default connector",
+  "Choose the connector create_connections copies: the given one, else the one already set, else the first on the current page",
   {
-    connectorId: z.string().optional().describe("The ID of the connector node to set as default")
+    connectorId: z.string().optional().describe("A connector's ID")
   },
   async ({ connectorId }) => {
     try {
@@ -2452,7 +2452,7 @@ server.tool(
 // Connect Nodes Tool
 server.tool(
   "create_connections",
-  "Create connections between nodes using the default connector style",
+  "Connect pairs of nodes with copies of the default connector, each with optional text",
   {
     connections: z.array(z.object({
       startNodeId: z.string().describe("ID of the starting node"),
@@ -2501,7 +2501,7 @@ server.tool(
 // Set Focus Tool
 server.tool(
   "set_focus",
-  "Set focus on a specific node in Figma by selecting it and scrolling viewport to it",
+  "Select a node and scroll the viewport to it",
   {
     nodeId: z.string().describe("The ID of the node to focus on"),
   },
@@ -2533,7 +2533,7 @@ server.tool(
 // Set Selections Tool
 server.tool(
   "set_selections",
-  "Set selection to multiple nodes in Figma and scroll viewport to show them",
+  "Select nodes and scroll the viewport to them",
   {
     nodeIds: z.array(z.string()).describe("Array of node IDs to select"),
   },
@@ -2941,7 +2941,7 @@ server.tool(
 // Rename Node Tool
 server.tool(
   "rename_node",
-  "Rename a node in Figma",
+  "Rename a node",
   {
     nodeId: z.string().describe("The ID of the node to rename"),
     name: z.string().describe("The new name for the node"),
@@ -2975,7 +2975,7 @@ server.tool(
 // Create Section Tool
 server.tool(
   "create_section",
-  "Create a section in Figma to group related content on the canvas",
+  "Create a section to group related content on the canvas",
   {
     x: z.number().describe("X position"),
     y: z.number().describe("Y position"),

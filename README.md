@@ -77,8 +77,8 @@ The MCP server provides the following tools for interacting with Figma:
 ### Document & Selection
 
 - `get_document_info` - Get information about the current Figma document
-- `get_selection` - Get information about the current selection
-- `read_my_design` - Get detailed node information about the current selection without parameters
+- `get_selection` - List the selected nodes: ID, name, type and visibility
+- `read_my_design` - Get each selected node's details, as `get_node_info` gives them
 - `get_node_info` - Get detailed information about a specific node, including what it's made of: `component` (for an instance: its main component, component set, property values, description and documentation link), `styles`, `textStyles` (per range), `variables` (bound variables by name), `layout`, and `inferredLayout` (Figma's inferred auto layout, for frames without auto layout). `layout` and `inferredLayout` leave out Figma's defaults (no auto layout, spacing and padding 0, alignment MIN, sizing modes AUTO, layoutAlign INHERIT, layoutGrow 0, layoutSizing FIXED), and a hidden layer has `visible: false`
 - `get_nodes_info` - Get detailed information about multiple nodes by providing an array of node IDs
 - `set_focus` - Set focus on a specific node by selecting it and scrolling viewport to it
@@ -86,10 +86,10 @@ The MCP server provides the following tools for interacting with Figma:
 
 ### Annotations
 
-- `get_annotations` - Get all annotations in the current document or specific node
-- `set_annotation` - Create or update an annotation with markdown support
-- `set_multiple_annotations` - Batch create/update multiple annotations efficiently
-- `scan_nodes_by_types` - Scan for nodes with specific types (useful for finding annotation targets)
+- `get_annotations` - Get the annotations on a node and its descendants, and the document's annotation categories
+- `set_annotation` - Set a node's annotation, in markdown, replacing any it has
+- `set_multiple_annotations` - Annotate several nodes; each annotation replaces those on its node
+- `scan_nodes_by_types` - Find a node's descendants of the given types, with their bounding boxes
 
 ### Prototyping & Connections
 
@@ -110,9 +110,9 @@ The MCP server provides the following tools for interacting with Figma:
 
 ### Modifying text content
 
-- `scan_text_nodes` - Scan text nodes with intelligent chunking for large designs
+- `scan_text_nodes` - List the text nodes inside a node: text, font, position, size and layer path
 - `set_text_content` - Set the text content of a single text node
-- `set_multiple_text_contents` - Batch update multiple text nodes efficiently
+- `set_multiple_text_contents` - Set the text of several text nodes, five at a time
 - `set_text_style` - Change a text node's font, size, alignment, line height, letter spacing or sizing, also inside instances
 
 ### Auto Layout & Spacing
@@ -125,8 +125,8 @@ The MCP server provides the following tools for interacting with Figma:
 
 ### Styling
 
-- `set_fill_color` - Set the fill color of a node (RGBA)
-- `set_stroke_color` - Set the stroke color and weight of a node
+- `set_fill_color` - Replace a node's fills with one solid colour (RGBA, 0–1)
+- `set_stroke_color` - Replace a node's strokes with one solid colour and set the weight (1 when omitted)
 - `set_corner_radius` - Set the corner radius of a node with optional per-corner control
 - `set_image_fill` - Fill a node with an image from a local file path, URL, or base64 data (FILL, FIT, CROP, or TILE)
 - `set_gradient_fill` - Replace a node's fills with a linear, radial, angular or diamond gradient
@@ -139,7 +139,7 @@ The MCP server provides the following tools for interacting with Figma:
 - `resize_node` - Resize a node with new dimensions
 - `delete_node` - Delete a node
 - `delete_multiple_nodes` - Delete multiple nodes at once efficiently
-- `clone_node` - Create a copy of an existing node with optional position offset
+- `clone_node` - Duplicate a node into the same parent, optionally at x and y
 - `rename_node` - Rename a node
 - `set_parent` - Move a node into a new parent (section, frame or group), preserving its absolute position by default
 - `group_nodes` / `ungroup_node` - Group nodes, or ungroup keeping the children
@@ -152,8 +152,8 @@ The MCP server provides the following tools for interacting with Figma:
 - `get_components_by_page` - List each page's component sets and the components outside sets, with their descriptions and documentation links; variants are left out (`get_local_components` lists them), except those with a description or link of their own, listed under their set
 - `set_documentation_links` - Set or clear the documentation links of components, component sets, variants and styles, in one batch; each item reports its own result
 - `create_component_instance` - Create an instance of a component
-- `get_instance_overrides` - Extract override properties from a selected component instance
-- `set_instance_overrides` - Apply extracted overrides to target instances
+- `get_instance_overrides` - List an instance's overrides (the selected instance's when no ID is given)
+- `set_instance_overrides` - Copy a source instance's overrides onto target instances, switching them to its main component
 - `get_instance_properties` / `set_instance_properties` - Read and set an instance's variants and its boolean, text and instance-swap properties
 - `detach_instance` - Detach an instance into a frame
 - `create_component_from_node` - Turn a node into a component
@@ -162,7 +162,7 @@ The MCP server provides the following tools for interacting with Figma:
 
 ### Export & Advanced
 
-- `export_node_as_image` - Export a node as an image (PNG, JPG, SVG, or PDF) - limited support on image currently returning base64 as text
+- `export_node_as_image` - Export a node (PNG, JPG, SVG or PDF) and return it as an image in the conversation
 - `export_node_to_file` - Export a node or slice to a file on disk (PNG, JPG, SVG or PDF)
 
 ### Connection Management
