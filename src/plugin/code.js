@@ -258,7 +258,7 @@ async function handleCommand(command, params) {
       if (!params || !params.nodeIds || !Array.isArray(params.nodeIds)) {
         throw new Error("Missing or invalid nodeIds parameter");
       }
-      return await getReactions(params.nodeIds);  
+      return await getReactions(params.nodeIds, params.commandId);
     case "set_default_connector":
       return await setDefaultConnector(params);
     case "create_connections":
@@ -745,9 +745,8 @@ async function getNodesInfo(nodeIds) {
   }
 }
 
-async function getReactions(nodeIds) {
+async function getReactions(nodeIds, commandId) {
   try {
-    const commandId = generateCommandId();
     sendProgressUpdate(
       commandId,
       "get_reactions",
@@ -869,7 +868,7 @@ async function getReactions(nodeIds) {
             commandId,
             "get_reactions",
             "in_progress",
-            processedCount / totalCount,
+            Math.round((processedCount / totalCount) * 100),
             totalCount,
             processedCount,
             `Node not found: ${nodeId}`
@@ -890,7 +889,7 @@ async function getReactions(nodeIds) {
           commandId,
           "get_reactions",
           "in_progress",
-          processedCount / totalCount,
+          Math.round((processedCount / totalCount) * 100),
           totalCount,
           processedCount,
           `Processed node ${processedCount}/${totalCount}, found ${nodeResults.length} nodes with reactions`
@@ -901,7 +900,7 @@ async function getReactions(nodeIds) {
           commandId,
           "get_reactions",
           "in_progress",
-          processedCount / totalCount,
+          Math.round((processedCount / totalCount) * 100),
           totalCount,
           processedCount,
           `Error processing node: ${errorMessage(error)}`
@@ -914,7 +913,7 @@ async function getReactions(nodeIds) {
       commandId,
       "get_reactions",
       "completed",
-      1,
+      100,
       totalCount,
       totalCount,
       `Completed deep search: found ${allResults.length} nodes with reactions.`
@@ -1617,7 +1616,7 @@ async function getStyles() {
 }
 
 async function getLocalComponents(params) {
-  const commandId = (params && params.commandId) || generateCommandId();
+  const commandId = params.commandId;
   const pages = figma.root.children;
   const totalPages = pages.length;
 
@@ -1694,7 +1693,7 @@ function documentedVariants(set) {
 
 // Each page's component sets and the components outside sets. Variants are left out: get_local_components lists them.
 async function getComponentsByPage(params) {
-  const commandId = (params && params.commandId) || generateCommandId();
+  const commandId = params.commandId;
   const pages = figma.root.children;
   await sendProgressUpdate(commandId, "get_components_by_page", "started", 0, pages.length, 0,
     "Listing components across " + pages.length + " pages...", null);
@@ -1726,7 +1725,7 @@ async function setDocumentationLinks(params) {
   if (!Array.isArray(links) || links.length === 0) {
     throw new InvalidParameterError("Missing links parameter");
   }
-  const commandId = params.commandId || generateCommandId();
+  const commandId = params.commandId;
   const results = [];
   for (const [index, { id, uri }] of links.entries()) {
     try {
@@ -2288,7 +2287,7 @@ async function scanTextNodes(params) {
     nodeId,
     useChunking = true,
     chunkSize = 10,
-    commandId = generateCommandId(),
+    commandId,
   } = params || {};
 
   const node = await figma.getNodeByIdAsync(nodeId);
@@ -2692,7 +2691,7 @@ async function findTextNodes(node, parentPath = [], depth = 0, textNodes = []) {
 // Replace text in a specific node
 async function setMultipleTextContents(params) {
   const { nodeId, text } = params || {};
-  const commandId = params.commandId || generateCommandId();
+  const commandId = params.commandId;
 
   if (!nodeId || !text || !Array.isArray(text)) {
     const errorMsg = "Missing required parameters: nodeId and text array";
@@ -2958,15 +2957,6 @@ async function setMultipleTextContents(params) {
   };
 }
 
-// Function to generate simple UUIDs for command IDs
-function generateCommandId() {
-  return (
-    "cmd_" +
-    Math.random().toString(36).substring(2, 15) +
-    Math.random().toString(36).substring(2, 15)
-  );
-}
-
 async function getAnnotations(params) {
   try {
     const { nodeId, includeCategories = true } = params;
@@ -3187,7 +3177,7 @@ async function scanNodesByTypes(params) {
   const matchingNodes = [];
 
   // Send a single progress update to notify start
-  const commandId = generateCommandId();
+  const commandId = params.commandId;
   sendProgressUpdate(
     commandId,
     "scan_nodes_by_types",
@@ -3350,8 +3340,7 @@ async function setMultipleAnnotations(params) {
 }
 
 async function deleteMultipleNodes(params) {
-  const { nodeIds } = params || {};
-  const commandId = generateCommandId();
+  const { nodeIds, commandId } = params || {};
 
   if (!nodeIds || !Array.isArray(nodeIds) || nodeIds.length === 0) {
     const errorMsg = "Missing or invalid nodeIds parameter";
@@ -4368,8 +4357,7 @@ async function createConnections(params) {
   
   const { connections } = params;
   
-  // Command ID for progress tracking
-  const commandId = generateCommandId();
+  const commandId = params.commandId;
   sendProgressUpdate(
     commandId,
     "create_connections",
@@ -4512,7 +4500,7 @@ async function createConnections(params) {
         commandId,
         "create_connections",
         "in_progress",
-        processedCount / totalCount,
+        Math.round((processedCount / totalCount) * 100),
         totalCount,
         processedCount,
         `Created connection ${processedCount}/${totalCount}`
@@ -4526,7 +4514,7 @@ async function createConnections(params) {
         commandId,
         "create_connections",
         "in_progress",
-        processedCount / totalCount,
+        Math.round((processedCount / totalCount) * 100),
         totalCount,
         processedCount,
         `Error creating connection: ${errorMessage(error)}`
@@ -4544,7 +4532,7 @@ async function createConnections(params) {
     commandId,
     "create_connections",
     "completed",
-    1,
+    100,
     totalCount,
     totalCount,
     `Completed creating ${results.length} connections`
