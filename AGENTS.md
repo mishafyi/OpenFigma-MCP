@@ -109,3 +109,12 @@ gh release create v<version> -R mishafyi/OpenFigma-MCP --target main --title "<v
 
 npm waits for the 2FA approval only in a terminal, so `script` gives it one; the link lasts a few minutes, and opened
 late it answers "not found". `skills/openfigma/SKILL.md` is the skill skills.sh lists.
+
+A publish that fails with 404 on its PUT, or `npm whoami` with E401, means the CLI's login session has expired: run
+`npm login` first.
+
+Glama lists the server (https://glama.ai/mcp/servers/mishafyi/OpenFigma-MCP) and builds its Docker image from the
+public repo with the settings on its admin Dockerfile tab: build steps `["pnpm install", "pnpm run build"]`, CMD
+`["mcp-proxy", "--", "node", "dist/server.js"]` (the `start` script runs bun, which Glama's image lacks). After a
+release, Sync Server on the Repository tab rereads the repo, and Build & Release on the Dockerfile tab, which the
+maintainer presses, tests and releases the new version.
