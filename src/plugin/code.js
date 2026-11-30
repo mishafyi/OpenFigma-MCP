@@ -975,19 +975,7 @@ async function createRectangle(params) {
   rect.resize(width, height);
   rect.name = name;
 
-  // If parentId is provided, append to that node, otherwise append to current page
-  if (parentId) {
-    const parentNode = await figma.getNodeByIdAsync(parentId);
-    if (!parentNode) {
-      throw new Error(`Parent node not found with ID: ${parentId}`);
-    }
-    if (!("appendChild" in parentNode)) {
-      throw new Error(`Parent node does not support children: ${parentId}`);
-    }
-    parentNode.appendChild(rect);
-  } else {
-    figma.currentPage.appendChild(rect);
-  }
+  await placeInParent(rect, parentId);
 
   return {
     id: rect.id,
@@ -1086,19 +1074,7 @@ async function createFrame(params) {
     frame.strokeWeight = strokeWeight;
   }
 
-  // If parentId is provided, append to that node, otherwise append to current page
-  if (parentId) {
-    const parentNode = await figma.getNodeByIdAsync(parentId);
-    if (!parentNode) {
-      throw new Error(`Parent node not found with ID: ${parentId}`);
-    }
-    if (!("appendChild" in parentNode)) {
-      throw new Error(`Parent node does not support children: ${parentId}`);
-    }
-    parentNode.appendChild(frame);
-  } else {
-    figma.currentPage.appendChild(frame);
-  }
+  await placeInParent(frame, parentId);
 
   return {
     id: frame.id,
@@ -1156,16 +1132,17 @@ async function createText(params) {
     }
   };
 
+  // Inter's style names follow the weight; another family's styles are named by the caller (SF Pro: "Semibold").
+  // Loaded before the node exists, so a font Figma can't load leaves no empty text behind.
+  const font = { family: fontFamily || "Inter", style: fontStyle || getFontStyle(fontWeight) };
+  await figma.loadFontAsync(font);
   const textNode = figma.createText();
   textNode.x = x;
   textNode.y = y;
   textNode.name = name || text;
-  // Inter's style names follow the weight; another family's styles are named by the caller (SF Pro: "Semibold").
-  const font = { family: fontFamily || "Inter", style: fontStyle || getFontStyle(fontWeight) };
-  await figma.loadFontAsync(font);
   textNode.fontName = font;
   textNode.fontSize = parseInt(fontSize);
-  setCharacters(textNode, text);
+  await setCharacters(textNode, text);
   await applyTextOptions(textNode, params);
 
   // Set text color
@@ -1180,19 +1157,7 @@ async function createText(params) {
   };
   textNode.fills = [paintStyle];
 
-  // If parentId is provided, append to that node, otherwise append to current page
-  if (parentId) {
-    const parentNode = await figma.getNodeByIdAsync(parentId);
-    if (!parentNode) {
-      throw new Error(`Parent node not found with ID: ${parentId}`);
-    }
-    if (!("appendChild" in parentNode)) {
-      throw new Error(`Parent node does not support children: ${parentId}`);
-    }
-    parentNode.appendChild(textNode);
-  } else {
-    figma.currentPage.appendChild(textNode);
-  }
+  await placeInParent(textNode, parentId);
 
   return {
     id: textNode.id,
@@ -4697,16 +4662,22 @@ async function requireInstance(nodeId) {
   return node;
 }
 
+// Places a node just created; if its parent can't take it, the node is removed, so a failed call leaves nothing behind.
 async function placeInParent(node, parentId) {
   if (!parentId) {
     figma.currentPage.appendChild(node);
     return;
   }
-  const parent = await requireNode(parentId);
-  if (!("appendChild" in parent)) {
-    throw new UnsupportedNodeError(`Parent node does not support children: ${parentId}`);
+  try {
+    const parent = await requireNode(parentId);
+    if (!("appendChild" in parent)) {
+      throw new UnsupportedNodeError(`Parent node does not support children: ${parentId}`);
+    }
+    parent.appendChild(node);
+  } catch (error) {
+    node.remove();
+    throw error;
   }
-  parent.appendChild(node);
 }
 
 async function parentFor(nodes, parentId) {
