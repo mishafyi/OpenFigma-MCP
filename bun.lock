@@ -6,7 +6,7 @@
       "name": "cursor-talk-to-figma-mcp",
       "dependencies": {
         "@modelcontextprotocol/sdk": "1.13.1",
-        "ws": "latest",
+        "ws": "^8.18.1",
         "zod": "3.22.4",
       },
       "devDependencies": {

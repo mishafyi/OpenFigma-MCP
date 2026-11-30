@@ -6,8 +6,8 @@ import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import WebSocket, { WebSocketServer } from "ws";
 import { readFile, writeFile } from "fs/promises";
-import { existsSync } from "fs";
-import { basename } from "path";
+import { existsSync, readFileSync } from "fs";
+import { basename, join } from "path";
 import { Socket } from "net";
 import { fileURLToPath } from "url";
 
@@ -80,6 +80,8 @@ const KITS_DIR = KITS_CANDIDATES.find((dir) => existsSync(dir));
 if (!KITS_DIR) {
   throw new KitsFolderMissingError(`No kits folder at ${KITS_CANDIDATES.join(" or ")}`);
 }
+// The package's version, from the package.json beside kits/
+const { version } = z.object({ version: z.string() }).parse(JSON.parse(readFileSync(join(KITS_DIR, "..", "package.json"), "utf8")));
 
 // Plugin connections by file key, and the file this server's commands go to
 const files = new Map<string, { socket: WebSocket; fileName: string }>();
@@ -98,7 +100,7 @@ const pendingRequests = new Map<string, {
 const server = new McpServer(
   {
     name: "OpenFigma MCP",
-    version: "1.0.0",
+    version,
   },
   {
     instructions: `Design-system guides are in \`${KITS_DIR}\`, one Markdown file per kit. Before writing code from a Figma file built with a kit, read that kit's guide. Node info gives each kit element's documentation link as component.link: fetch that page with the docs tool for its site instead of searching for it.`,

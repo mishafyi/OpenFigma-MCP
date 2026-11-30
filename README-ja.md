@@ -4,55 +4,52 @@
 
 # OpenFigma MCP
 
-### Claude Code、Cursor、または任意の MCP エージェントから Figma ファイルを読み書き。
+### Claude Code、Cursor、その他の MCP エージェントから Figma ファイルの読み取り・編集を。
 
-**Figma のデザインからアプリを構築していますか？エージェント自身にファイルを読み取らせ、一緒に編集しましょう。**
+**Figma のデザインからアプリを構築していますか？エージェント自身にファイルを読み取らせ、一緒に編集させましょう。**
 
-[![MCP tools](https://img.shields.io/badge/MCP-66_tools-5c4ee5?style=flat-square)](#️-利用可能なツール)
-[![Bun](https://img.shields.io/badge/runtime-Bun-000000?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
-[![Figma plugin](https://img.shields.io/badge/Figma-desktop_plugin-a259ff?style=flat-square&logo=figma&logoColor=white)](#-クイックスタート)
+[![npm version](https://img.shields.io/npm/v/@mishafyi/openfigma-mcp?style=flat-square&color=cb3837)](https://www.npmjs.com/package/@mishafyi/openfigma-mcp)
+[![MCP tools](https://img.shields.io/badge/MCP-66_tools-5c4ee5?style=flat-square)](#️-available-tools)
+[![Node.js](https://img.shields.io/node/v/@mishafyi/openfigma-mcp?style=flat-square&logo=nodedotjs&logoColor=white&label=Node.js&color=339933)](https://nodejs.org/en/download)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-0d1117?style=flat-square)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.mishafyi/openfigma-mcp)
+[![skills.sh](https://skills.sh/b/mishafyi/openfigma-mcp?style=flat-square)](https://skills.sh/mishafyi/openfigma-mcp)
+[![Figma plugin](https://img.shields.io/badge/Figma-desktop_plugin-a259ff?style=flat-square&logo=figma&logoColor=white)](#-quick-start)
 [![MIT license](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
 
-[クイックスタート](#-クイックスタート) · [新機能](#-新機能) · [インストール](#-インストール) · [使用例](#-使用例) · [ツール](#️-利用可能なツール) · [アーキテクチャ](#️-アーキテクチャ) · [開発](#-開発)
+[クイックスタート](#-quick-start) · [新機能](#-whats-new) · [インストール](#-installation) · [使用例](#-usage-examples) · [ツール](#️-available-tools) · [アーキテクチャ](#️-architecture) · [開発](#-development)
 
-<code>git clone https://github.com/mishafyi/OpenFigma-MCP.git</code>
+<code>npx -y @mishafyi/openfigma-mcp</code>
 
 <br />
 
-<img src="assets/banner.png" alt="OpenFigma MCP: Figma ファイルの読み書き、中継サーバー不要のファイル単位セッション、デザインシステムガイド内蔵" width="1200" />
+<img src="assets/banner.png" alt="OpenFigma MCP: Figma ファイルの読み取りと編集、リレー不要のファイル単位セッション、デザインシステムガイド内蔵" width="1200" />
 
 </div>
 
 ---
 
-AI エージェントが Figma や FigJam ファイルを読み書きできるようにする MCP サーバーと Figma プラグインです。ページ、レイヤーとその構成要素、コンポーネントとそのプロパティ、スタイルとバリアブル、テキスト、オートレイアウト、注釈、プロトタイプのリアクション、画像としてのエクスポートに対応しています。プラグインは Figma デスクトップアプリで動作します。
+AI エージェントが Figma および FigJam ファイルを読み取り・編集できるようにする MCP サーバーと Figma プラグインです。ページ、レイヤーとその構成要素、コンポーネントとそのプロパティ、スタイルとバリアブル、テキスト、オートレイアウト、注釈（アノテーション）、プロトタイプのリアクション、画像としてのエクスポートに対応しています。プラグインは Figma デスクトップアプリ上で動作します。
 
-OpenFigma MCP は、[sonnylazuardi](https://github.com/sonnylazuardi) 氏による [Talk to Figma MCP](https://github.com/grab/cursor-talk-to-figma-mcp) のフォークであり、中継サーバー（リレー）の起動が不要、ファイルごとのセッション、22 個の追加ツール、デザインシステムガイドを備えています。
+OpenFigma MCP は [sonnylazuardi](https://github.com/sonnylazuardi) 氏による [Talk to Figma MCP](https://github.com/grab/cursor-talk-to-figma-mcp) のフォークであり、リレーサーバーの起動が不要で、ファイルごとのセッション管理、22 個の追加ツール、デザインシステムガイドを備えています。
 
-## 🚀 クイックスタート
-
-OpenFigma はリポジトリをクローンし、[Bun](https://bun.sh) を使って実行します：
-
-```bash
-git clone https://github.com/mishafyi/OpenFigma-MCP.git
-cd OpenFigma-MCP
-bun install
-```
+## 🚀 Quick Start
 
 ### Claude Code
 
 ```bash
-claude mcp add OpenFigma-MCP -- bun "$PWD/src/server/server.ts"
+claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
 ```
 
-その他のクライアント：[インストール](#-インストール)。
+その他のクライアント：[インストール](#-installation)を参照してください。
 
 ### Figma
 
-1. Figma デスクトップアプリで **Plugins → Development → Import plugin from manifest…** を選択し、クローンしたリポジトリ内の `src/plugin/manifest.json` を選びます。
-2. ファイルを開き、**Plugins → Development → OpenFigma MCP** を実行します。ウィンドウに接続中のセッション一覧が表示されます。
+プラグインはこのリポジトリに含まれています。クローン（`git clone https://github.com/mishafyi/OpenFigma-MCP.git`）するか、GitHub の **Code → Download ZIP** からダウンロードしてください。
 
-Figma はプラグインを手動で実行したときにのみ起動します。ファイルを再度開いた場合は、もう一度実行してください。
+1. Figma デスクトップアプリで **Plugins → Development → Import plugin from manifest…** を開き、リポジトリ内の `src/plugin/manifest.json` を選択します。
+2. ファイルを開き、**Plugins → Development → OpenFigma MCP** を実行します。ウィンドウには接続中のセッション一覧が表示されます。
+
+Figma のプラグインは手動で実行したときにのみ起動します。ファイルを再度開いた場合は、プラグインをもう一度実行してください。
 
 ### エージェントに指示する
 
@@ -60,23 +57,23 @@ Figma はプラグインを手動で実行したときにのみ起動します�
 Join Figma file <file key> and list the components on its Buttons page.
 ```
 
-ファイルキーは、ファイルの URL の `/design/` の後ろにある ID です。
+ファイルキーとは、ファイルの URL の `/design/` の後ろにある ID です。
 
-## 🆕 新機能
+## 🆕 What's New
 
-OpenFigma MCP は、Talk to Figma MCP の全 44 ツールを維持しつつ、セッションが Figma に接続する仕組みを変更し、22 のツールとデザインシステムガイドを追加しました。また、タイムアウトするコマンド、エラーを返さずに失敗するコマンド、不要なレイヤーを残してしまうコマンドを修正しています。
+OpenFigma MCP は Talk to Figma MCP の全 44 ツールを引き継ぎつつ、セッションから Figma への接続方法を刷新し、22 個のツールとデザインシステムガイドを追加しました。また、コマンドのタイムアウトや無言の失敗、失敗時に不要なレイヤーが残る問題も修正されています。
 
-### 🔌 中継サーバー不要、ファイルごとのセッション
+### 🔌 リレー不要、ファイルごとのセッション
 
-Talk to Figma MCP では、WebSocket リレーを手動で起動し（`bun socket`）、プラグインからセッションへチャンネル名をコピーする必要がありました。OpenFigma では、各 MCP サーバー自身が 3155 から 3164 の最初の空きポートでプラグインを待ち受け、プラグインがすべてのセッションに自動で接続します。セッションは `join_channel` とファイルキーを使って対象のファイルを選択します。コマンドはそのファイルにのみ送信され、応答はそのセッションにのみ返されるため、複数のセッションで複数のファイルを同時に操作できます。
+Talk to Figma MCP では、WebSocket リレーを手動で起動（`bun socket`）し、プラグインからセッションへチャンネル名をコピーする必要がありました。OpenFigma では、各 MCP サーバー自身が 3155 から 3164 までの最初の空きポートでプラグインからの接続を待ち受け、プラグインが自動的にすべてのセッションへ接続します。セッションは `join_channel` とファイルキーを使って対象ファイルを選択します。コマンドはそのファイルにのみ送信され、応答もそのセッションにのみ返されるため、複数のセッションで複数のファイルを同時に操作できます。
 
-後から起動したセッションは、すでに接続されているサーバー（サーバーが存在するポートの一覧を保持）を通じて検出されます。そのため、プラグインが空きポートへの接続を繰り返し試行することがなく、Figma のコンソールに失敗した接続エラーが表示されません。
+後から起動したセッションは、すでに接続済みのサーバー（稼働中のサーバーポート一覧を保持）を通じて検出されるため、プラグインが空のポートへ接続を試み続けることがなく、Figma のコンソールに失敗ログが出力されません。
 
-### 🎨 デザインシステムの認識
+### 🎨 デザインシステムへの対応
 
-- ノード情報には、レイヤーの構成要素が含まれます。インスタンスのメインコンポーネント、コンポーネントセット、プロパティ値、説明、ドキュメントリンク、スタイル名、範囲ごとのテキストスタイル、名前でバインドされたバリアブル、Figma のデフォルト値を省いたオートレイアウト、およびオートレイアウト未設定のフレームにおける Figma の推測オートレイアウト（inferred auto layout）などです。
-- `get_components_by_page` は各ページのコンポーネントセットと単体コンポーネントを説明やドキュメントリンクとともに一覧表示し、`set_documentation_links` はリンクを一括で設定または消去します。
-- `kits/` にはデザインシステムキットごとのガイドが格納されており、サーバーのインストラクションがすべてのセッションからこれを参照させます。`kits/ios-ipados-27.md` は Apple の iOS および iPadOS 27 キットを SwiftUI に変換する方法を解説しており、各キット要素は [Apple Docs 2.0 MCP](https://github.com/mishafyi/Apple-Docs-2.0-MCP) が読み取る Apple の Human Interface Guidelines の該当ページにリンクしています。
+- ノード情報からレイヤーの構成要素を把握できます：インスタンスのメインコンポーネント、コンポーネントセット、プロパティ値、説明、ドキュメントリンク、スタイル名、範囲ごとのテキストスタイル、名前によるバインド済みバリアブル、Figma のデフォルト値を省いたオートレイアウト、およびオートレイアウト未設定フレームに対する Figma の推測オートレイアウト。
+- `get_components_by_page` は各ページのコンポーネントセットと単独コンポーネントを、説明やドキュメントリンクとともに一覧表示します。`set_documentation_links` はリンクの一括設定・クリアを行います。
+- `kits/` にはデザインシステムキットごとのガイドが格納されており、サーバーの指示（instructions）によってすべてのセッションから参照されます。`kits/ios-ipados-27.md` には Apple の iOS and iPadOS 27 キットを SwiftUI に変換する方法が記載されており、各キット要素は [Apple Docs 2.0 MCP](https://github.com/mishafyi/Apple-Docs-2.0-MCP) が読み取れる Apple の Human Interface Guidelines の該当ページへリンクしています。
 
 ### 🧰 22 個の追加ツール
 
@@ -90,34 +87,34 @@ Talk to Figma MCP では、WebSocket リレーを手動で起動し（`bun socke
 
 ### 🛠️ 修正点
 
-- Figma が背面に隠れている状態でも長時間のコマンドが完了します。Chromium は非表示のウィンドウではタイマーを 1 分に 1 回しか実行しないため、プラグインはタイマーの代わりにメッセージの往復を利用して一時停止します。タイムアウトしていた 47 ページのコンポーネント一覧取得が 214 ミリ秒で完了します。
+- Figma が非表示の状態でも時間のかかるコマンドが完了します：非表示ウィンドウ内の Chromium ではタイマーが 1 分に 1 回しか実行されないため、プラグインはタイマーの代わりにメッセージの往復を利用して一時停止します。以前はタイムアウトしていた 47 ページ分のコンポーネント一覧取得が 214 ms で完了します。
 - `get_reactions`、`scan_nodes_by_types`、`delete_multiple_nodes`、`create_connections` の進捗状況がセッションに届くため、長時間の処理でも 30 秒でタイムアウトしません。
-- 読み込めないフォントなどのエラーは、Figma 自身のメッセージおよびツールエラーとして返されるため、エージェントは何が失敗したかを把握できます。
-- 作成系ツールが失敗した場合（フォントを読み込めないときの空のテキストレイヤーなど）、後にゴミを残しません。
+- フォントを読み込めない場合などのエラーは、Figma 自身のメッセージおよびツールエラーとして返されるため、エージェントは何が失敗したかを把握できます。
+- フォントを読み込めないときに空のテキストレイヤーが残るなど、作成系ツールが失敗した際に不要な要素を残しません。
 - アルファ値が 0 のカラーは透明のまま維持されます。
 
-## ✨ 特徴
+## ✨ Features
 
-- 📄 **デザインの読み取り**: ドキュメント、ページ、選択範囲、任意のノードとその構成要素
-- 🧩 **コンポーネント**: インスタンス、バリアントとプロパティ、インスタンス間でのオーバーライドのコピー、ドキュメントリンク
-- ✏️ **作成**: フレーム、セクション、シェイプ、インストール済みフォントでのテキスト、ベクターとしての SVG、スライス、ページ
-- 🎨 **スタイル**: 単色およびグラデーションの塗り、画像、線（ストローク）、角丸の半径、Liquid Glass を含むエフェクト、ローカルスタイル、カラーバリアブル
-- 📐 **オートレイアウト**: 方向と折り返し、パディング、配置、サイズ設定、間隔
-- 🔤 **テキスト**: フレーム内のテキストの一覧取得、一括置換、スタイルの再設定（インスタンス内部にも対応）
-- 📝 **注釈**: Figma ネイティブの注釈（アノテーション）の一括読み書き
-- 🔀 **プロトタイプ**: リアクションの読み取りとコネクター線としての描画
-- 🖼️ **エクスポート**: PNG、JPG、SVG、または PDF を会話内またはファイルへ出力
-- 📚 **デザインシステムガイド**: キットごとに用意され、すべてのセッションのインストラクションで指定
+- 📄 **デザインの読み取り**：ドキュメント、ページ、選択範囲、および任意のノードとその構成要素
+- 🧩 **コンポーネント**：インスタンス、バリアントとプロパティ、インスタンス間でのオーバーライドのコピー、ドキュメントリンク
+- ✏️ **作成**：フレーム、セクション、シェイプ、任意のインストール済みフォントでのテキスト、ベクターとしての SVG、スライス、ページ
+- 🎨 **スタイル**：単色およびグラデーションの塗り、画像、線（ストローク）、角丸半径、Liquid Glass を含むエフェクト、ローカルスタイル、カラーバリアブル
+- 📐 **オートレイアウト**：方向と折り返し、パディング、配置、サイズ設定、間隔
+- 🔤 **テキスト**：フレーム内のテキスト一覧取得、一括置換とスタイル変更（インスタンス内部にも対応）
+- 📝 **注釈（アノテーション）**：Figma ネイティブの注釈の一括読み取り・書き込み
+- 🔀 **プロトタイプ**：リアクションの読み取りとコネクター線としての描画
+- 🖼️ **エクスポート**：PNG、JPG、SVG、または PDF を会話内またはファイルへ出力
+- 📚 **デザインシステムガイド**：キットごとに用意され、すべてのセッションの指示で案内
 
-## 📦 インストール
+## 📦 Installation
 
-各クライアントはクローンしたリポジトリから Bun を使って `src/server/server.ts` を実行します。`/path/to/OpenFigma-MCP` をクローン先のパスに置き換えてください。
+各クライアントは Node.js 18 以降で `npx` を使って npm からサーバーを実行します。
 
 <details>
 <summary><strong>📱 Claude Code</strong></summary>
 
 ```bash
-claude mcp add OpenFigma-MCP -- bun /path/to/OpenFigma-MCP/src/server/server.ts
+claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
 ```
 
 Claude Code のサーバー名には英数字、ハイフン、アンダースコアのみが使用できるため、`OpenFigma-MCP` としています。
@@ -135,8 +132,8 @@ Claude Code のサーバー名には英数字、ハイフン、アンダース�
 {
   "mcpServers": {
     "OpenFigma-MCP": {
-      "command": "bun",
-      "args": ["/path/to/OpenFigma-MCP/src/server/server.ts"]
+      "command": "npx",
+      "args": ["-y", "@mishafyi/openfigma-mcp"]
     }
   }
 }
@@ -153,8 +150,8 @@ Claude Code のサーバー名には英数字、ハイフン、アンダース�
 {
   "mcpServers": {
     "OpenFigma-MCP": {
-      "command": "bun",
-      "args": ["/path/to/OpenFigma-MCP/src/server/server.ts"]
+      "command": "npx",
+      "args": ["-y", "@mishafyi/openfigma-mcp"]
     }
   }
 }
@@ -173,8 +170,8 @@ Claude Code のサーバー名には英数字、ハイフン、アンダース�
 {
   "mcpServers": {
     "OpenFigma-MCP": {
-      "command": "bun",
-      "args": ["/path/to/OpenFigma-MCP/src/server/server.ts"]
+      "command": "npx",
+      "args": ["-y", "@mishafyi/openfigma-mcp"]
     }
   }
 }
@@ -193,8 +190,8 @@ Zed の `settings.json` に追加します：
 {
   "context_servers": {
     "OpenFigma-MCP": {
-      "command": "bun",
-      "args": ["/path/to/OpenFigma-MCP/src/server/server.ts"],
+      "command": "npx",
+      "args": ["-y", "@mishafyi/openfigma-mcp"],
       "env": {}
     }
   }
@@ -205,33 +202,33 @@ Zed の `settings.json` に追加します：
 
 </details>
 
-## 💬 使用例
+## 💬 Usage Examples
 
 ### 📄 読み取り
 ```
 "選択中のフレームについて、レイアウト、スタイル、コンポーネントを説明して"
 "各ページのコンポーネントをドキュメントリンクと一緒に一覧表示して"
-"このファイルではライトモードとダークモードでどのカラーバリアブルが定義されている？"
+"このファイルで定義されているライトモードとダークモードのカラーバリアブルは？"
 ```
 
 ### ✏️ 作成と編集
 ```
-"Home という名前で 390×844 のフレームを作成し、縦方向のオートレイアウトと 16 px のパディングを設定して"
+"縦方向のオートレイアウトと 16 px のパディングを持つ、390×844 の Home という名前のフレームを作成して"
 "選択中のフレームの中にこの SVG アイコンを描画して"
-"カードにドロップシャドウと 12 px の角丸をつけて"
+"カードにドロップシャドウと 12 px の角丸を設定して"
 ```
 
 ### 🧩 コンポーネント
 ```
 "このページにあるすべてのボタンを Secondary バリアントに切り替えて"
 "選択中のカードのオーバーライドを他のカードにコピーして"
-"Toggles ページの各コンポーネントをそれぞれのガイドラインページにリンクさせて"
+"Toggles ページの各コンポーネントにガイドラインページへのリンクを設定して"
 ```
 
 ### 🔤 テキストと注釈
 ```
 "この画面のプレースホルダーテキストを実際の文言に置き換えて"
-"この画面の横にある番号付きのメモを Figma の注釈に変換して"
+"この画面の横にある番号付きメモを Figma の注釈に変換して"
 ```
 
 ### 🔀 プロトタイプとエクスポート
@@ -240,52 +237,52 @@ Zed の `settings.json` に追加します：
 "選択中のフレームを 2x の PNG としてエクスポートして"
 ```
 
-## 🛠️ 利用可能なツール
+## 🛠️ Available Tools
 
 ### 📄 ドキュメントと選択範囲
 
 | ツール | 機能 |
 |------|--------------|
-| `get_document_info` | ドキュメントの全ページ、および現在のページのトップレベルノードを取得します |
+| `get_document_info` | ドキュメントの全ページと、現在のページのトップレベルノードを取得します |
 | `set_current_page` | ID または名前で Figma のページを切り替え、そのトップレベルノードを取得します |
 | `get_selection` | 選択中のノード（ID、名前、タイプ、表示状態）を取得します |
 | `read_my_design` | 選択中の各ノードの詳細を `get_node_info` と同じ形式で取得します |
-| `get_node_info` | ノードとそのサブツリーを Figma の REST JSON 形式（簡略化済み）で取得し、構成要素も含めます：`component`（インスタンスのメインコンポーネント、コンポーネントセット、プロパティ値、説明、ドキュメントリンク）、`styles`、範囲ごとの `textStyles`、名前付きの `variables`、Figma のデフォルト値を省いた `layout` と `inferredLayout`。非表示レイヤーには `visible: false` が付きます |
+| `get_node_info` | ノードとそのサブツリーを Figma の REST JSON 形式（簡略化済み）で取得し、構成要素も含めます：`component`（インスタンスのメインコンポーネント、コンポーネントセット、プロパティ値、説明、ドキュメントリンク）、`styles`、範囲ごとの `textStyles`、名前による `variables`、Figma のデフォルト値を省いた `layout` と `inferredLayout`。非表示レイヤーには `visible: false` が付きます |
 | `get_nodes_info` | 複数のノードに対して `get_node_info` を実行します。見つからない ID は除外されます |
-| `set_focus` | ノードを選択し、ビューポートをそこまでスクロールします |
-| `set_selections` | 複数のノードを選択し、ビューポートをそこまでスクロールします |
+| `set_focus` | ノードを選択し、そこへビューポートをスクロールします |
+| `set_selections` | 複数のノードを選択し、そこへビューポートをスクロールします |
 
 ### ✏️ 要素の作成
 
 | ツール | 機能 |
 |------|--------------|
-| `create_frame` | フレームを作成します（任意で塗り、線、オートレイアウトを設定可能） |
+| `create_frame` | フレームを作成します（オプションで塗り、線、オートレイアウトを設定可能） |
 | `create_rectangle` | 長方形を作成します |
 | `create_ellipse` | 楕円、円、リング（塗りなしの線）、または円弧を作成します |
-| `create_text` | インストール済みの任意のフォント（`fontFamily`、`fontStyle`。未設定時は Inter）でテキストノードを作成します。配置、固定幅、行の高さ、文字間隔を設定可能です |
+| `create_text` | 任意のインストール済みフォント（`fontFamily`, `fontStyle`、未設定時は Inter）でテキストノードを作成します。配置、固定幅、行の高さ、文字間隔に対応しています |
 | `create_svg` | Figma の SVG インポートと同様に、SVG マークアップからベクターレイヤー（線、矢印、パス、アイコン）を作成します |
-| `create_section` | キャンバス上の関連コンテンツをグループ化するセクションを作成します |
-| `create_slice` | `export_node_to_file` 用に、下にある要素を囲むエクスポート領域（スライス）を作成します |
-| `create_page` | ページを作成します（Starter プランのファイルは 3 ページまでに制限されています） |
+| `create_section` | キャンバス上の関連コンテンツをまとめるセクションを作成します |
+| `create_slice` | `export_node_to_file` 用に、下にある要素を対象とするエクスポート領域（スライス）を作成します |
+| `create_page` | ページを作成します（Starter プランのファイルは 3 ページまで） |
 
 ### 🔤 テキスト
 
 | ツール | 機能 |
 |------|--------------|
-| `scan_text_nodes` | ノード内のテキストノード（テキスト、フォント、位置、サイズ、レイヤーパス）をスキャンします |
+| `scan_text_nodes` | ノード内のテキストノード（テキスト、フォント、位置、サイズ、レイヤーパス）を検索します |
 | `set_text_content` | テキストノードのテキストを置き換えます |
-| `set_multiple_text_contents` | 複数のテキストノードのテキストを 5 個ずつ一括設定します |
+| `set_multiple_text_contents` | 複数のテキストノードのテキストを 5 件ずつ設定します |
 | `set_text_style` | テキストノードのフォント、サイズ、配置、行の高さ、文字間隔、サイズ設定を変更します（インスタンス内部にも対応） |
 
 ### 📐 オートレイアウトと間隔
 
 | ツール | 機能 |
 |------|--------------|
-| `set_layout_mode` | フレームのオートレイアウトの方向（`NONE`、`HORIZONTAL`、`VERTICAL`）と折り返しを設定します |
+| `set_layout_mode` | フレームのオートレイアウト方向（`NONE`, `HORIZONTAL`, `VERTICAL`）と折り返しを設定します |
 | `set_padding` | オートレイアウトフレームのパディングを設定します |
 | `set_axis_align` | オートレイアウトフレームの主軸および交差軸の配置を設定します |
-| `set_layout_sizing` | オートレイアウトフレームの水平および垂直サイズ設定（`FIXED`、`HUG`、`FILL`）を設定します |
-| `set_item_spacing` | オートレイアウトフレームの子要素間の間隔、および折り返された行間の間隔を設定します |
+| `set_layout_sizing` | オートレイアウトフレームの水平および垂直サイズ設定（`FIXED`, `HUG`, `FILL`）を設定します |
+| `set_item_spacing` | オートレイアウトフレームの子要素間の間隔と、折り返された行間の間隔を設定します |
 
 ### 🎨 スタイリング
 
@@ -293,72 +290,72 @@ Zed の `settings.json` に追加します：
 |------|--------------|
 | `set_fill_color` | ノードの塗りを 1 つの単色（RGBA、0–1）に置き換えます |
 | `set_stroke_color` | ノードの線を 1 つの単色に置き換え、太さを設定します（未設定時は 1） |
-| `set_gradient_fill` | ノードの塗りを線形、放射状、角度、またはダイヤモンドグラデーションに置き換えます |
-| `set_image_fill` | ファイルパス、URL、または base64 データからの画像でノードを塗りつぶします（`FILL`、`FIT`、`CROP`、`TILE`） |
+| `set_gradient_fill` | ノードの塗りを線形、円形、角度、またはダイヤモンドグラデーションに置き換えます |
+| `set_image_fill` | ファイルパス、URL、または base64 データからノードを画像で塗りつぶします（`FILL`, `FIT`, `CROP`, `TILE`） |
 | `set_corner_radius` | ノードのすべての角、または選択した角の角丸半径を設定します |
 | `set_effects` | ノードのエフェクトをドロップシャドウ、インナーシャドウ、レイヤーブラー、背景ブラー、または Liquid Glass に置き換えます |
-| `set_node_properties` | ノードの不透明度、表示状態、回転、ブレンドモード、クリッピング、ロック、線の配置、破線、または角のスムーズさを設定します |
+| `set_node_properties` | ノードの不透明度、表示状態、回転、ブレンドモード、クリッピング、ロック、線の配置、破線、または角のスムージングを設定します |
 
 ### 🗂️ レイアウトと整理
 
 | ツール | 機能 |
 |------|--------------|
-| `move_node` | 親要素に対する相対的なノードの位置を設定します |
+| `move_node` | 親要素に対する相対位置としてノードの位置を設定します |
 | `resize_node` | ノードのサイズを変更します |
-| `set_parent` | ノードを別の親（セクション、フレーム、またはグループ）に移動します。`x` と `y` が指定されない限り、キャンバス上の位置を維持します |
+| `set_parent` | ノードを別の親（セクション、フレーム、グループ）に移動します。`x` と `y` が指定されない限り、キャンバス上の位置を維持します |
 | `clone_node` | 同じ親の中の兄弟要素の最前面にノードを複製します |
 | `rename_node` | ノードの名前を変更します |
-| `group_nodes` / `ungroup_node` | 複数のノードをグループ化するか、子要素を維持したままグループやフレームを解除します |
-| `boolean_operation` | 合体（union）、型抜き（subtract）、交差（intersect）、または中マド（exclude）でシェイプを結合します |
+| `group_nodes` / `ungroup_node` | ノードをグループ化するか、子要素を維持したままグループやフレームを解除します |
+| `boolean_operation` | 結合（union）、型抜き（subtract）、交差（intersect）、中マド（exclude）でシェイプを複合します |
 | `delete_node` / `delete_multiple_nodes` | 1 つまたは複数のノードを削除します |
 
 ### 🧩 コンポーネント、スタイル、バリアブル
 
 | ツール | 機能 |
 |------|--------------|
-| `get_components_by_page` | 各ページのコンポーネントセットとセット外のコンポーネントを、説明およびドキュメントリンクとともに取得します（バリアントは独自の説明やリンクがある場合のみ含まれます） |
+| `get_components_by_page` | 各ページのコンポーネントセットとセット外のコンポーネントを、説明とドキュメントリンクとともに取得します（バリアントは独自の説明やリンクを持つ場合のみ） |
 | `get_local_components` | すべてのローカルコンポーネント（ID、名前、キー）を取得します |
-| `set_documentation_links` | コンポーネント、コンポーネントセット、バリアント、スタイルのドキュメントリンクを一括で設定または消去し、項目ごとの結果を返します |
-| `create_component_instance` | ID でローカルコンポーネントのインスタンスを、またはキーで公開済みコンポーネントのインスタンスを作成します |
-| `get_instance_properties` / `set_instance_properties` | インスタンスのバリアント、およびブール値・テキスト・インスタンス切り替えプロパティを、すべての許可された値とともに取得または設定します |
+| `set_documentation_links` | コンポーネント、コンポーネントセット、バリアント、スタイルのドキュメントリンクを一括で設定またはクリアし、項目ごとの結果を返します |
+| `create_component_instance` | ID によってローカルコンポーネントのインスタンスを、またはキーによって公開済みコンポーネントのインスタンスを作成します |
+| `get_instance_properties` / `set_instance_properties` | インスタンスのバリアント、およびブーリアン、テキスト、インスタンス切り替えプロパティと、それぞれの許可されたすべての値を取得・設定します |
 | `get_instance_overrides` | インスタンスのオーバーライドを取得します |
 | `set_instance_overrides` | ソースインスタンスのオーバーライドをターゲットインスタンスにコピーし、それぞれをソースのメインコンポーネントに切り替えます |
 | `detach_instance` | インスタンス（およびそれが含まれる親インスタンス）を通常のフレームにデタッチします |
 | `create_component_from_node` | ノードをコンポーネントに変換します |
 | `get_styles` | ドキュメントのローカルのカラー、テキスト、エフェクト、グリッドスタイルを取得します |
 | `apply_style` | ローカルの塗り、線、テキスト、またはエフェクトスタイルを適用します |
-| `get_variables` | コレクションごとのローカルバリアブルを、すべてのモードでの値とともに取得します |
-| `bind_color_variable` | 塗りまたは線のカラーを、ID または名前でローカルのカラーバリアブルにバインドします |
+| `get_variables` | コレクションごとのローカルバリアブルと、すべてのモードにおけるそれぞれの値を取得します |
+| `bind_color_variable` | ID または名前によって、塗りや線のカラーをローカルのカラーバリアブルにバインドします |
 
-### 📝 注釈
+### 📝 注釈（アノテーション）
 
 | ツール | 機能 |
 |------|--------------|
 | `get_annotations` | ノードとその子孫にある注釈を取得します |
 | `set_annotation` | ノードの注釈を Markdown で設定し、既存のものを置き換えます |
-| `set_multiple_annotations` | 複数のノードに注釈を付けます。各注釈はそのノードの既存の注釈を置き換えます |
-| `scan_nodes_by_types` | 指定したタイプに一致するノードの子孫を、バウンディングボックスとともに取得します |
+| `set_multiple_annotations` | 複数のノードに注釈を設定します。各注釈はそのノードの既存の注釈を置き換えます |
+| `scan_nodes_by_types` | 指定されたタイプに一致するノードの子孫を、バウンディングボックスとともに検索します |
 
 ### 🔀 プロトタイピングと接続
 
 | ツール | 機能 |
 |------|--------------|
 | `get_reactions` | ノードのプロトタイプリアクション（インタラクション）を取得します |
-| `set_default_connector` | `create_connections` がコピー元として使用するデフォルトのコネクターを選択します |
-| `create_connections` | デフォルトコネクターのコピーを使ってノードのペアを接続します（それぞれに任意のテキストを設定可能） |
+| `set_default_connector` | `create_connections` がコピーして使用するコネクターを選択します |
+| `create_connections` | デフォルトコネクターのコピーを使ってノードのペアを接続します（それぞれにオプションのテキストを設定可能） |
 
 ### 🖼️ エクスポート
 
 | ツール | 機能 |
 |------|--------------|
-| `export_node_as_image` | ノードを画像（PNG、JPG、SVG、または PDF）としてエクスポートし、会話内に返します |
-| `export_node_to_file` | ノードまたはスライスをディスク上のファイルにエクスポートし、会話内に画像を含めないようにします |
+| `export_node_as_image` | ノードをエクスポート（PNG、JPG、SVG、PDF）し、会話内に画像を返します |
+| `export_node_to_file` | 会話内に画像を含めず、ノードまたはスライスをディスク上のファイルにエクスポートします |
 
 ### 🔌 接続
 
 | ツール | 機能 |
 |------|--------------|
-| `join_channel` | ファイルキーで作業対象のファイルを選択し、そのプラグインが接続するまで最大 10 秒間待機します |
+| `join_channel` | ファイルキーによって作業対象のファイルを選択し、そのプラグインが接続するまで最大 10 秒間待機します |
 
 ### 💡 プロンプト
 
@@ -366,12 +363,12 @@ Zed の `settings.json` に追加します：
 |--------|--------------------------|
 | `design_strategy` | Figma デザインの操作方法 |
 | `read_design_strategy` | Figma デザインの読み取り方法 |
-| `text_replacement_strategy` | デザイン全体でのテキストの置換方法 |
-| `annotation_conversion_strategy` | レイヤーとして描画された注釈を Figma ネイティブの注釈に変換する方法 |
-| `swap_overrides_instances` | インスタンス間でのオーバーライドのコピー方法 |
-| `reaction_to_connector_strategy` | `get_reactions` と `create_connections` を使ってプロトタイプのリアクションをコネクター線として描画する方法 |
+| `text_replacement_strategy` | デザイン全体のテキスト置換 |
+| `annotation_conversion_strategy` | レイヤーとして描かれた注釈から Figma ネイティブの注釈への変換 |
+| `swap_overrides_instances` | インスタンス間でのオーバーライドのコピー |
+| `reaction_to_connector_strategy` | `get_reactions` と `create_connections` を使った、プロトタイプリアクションのコネクター線としての描画 |
 
-## 🏗️ アーキテクチャ
+## 🏗️ Architecture
 
 ```
 Agent session ←(stdio)→ MCP server, first free port from 3155–3164 ←(WebSocket)→ Figma plugin, one per open file
@@ -391,35 +388,42 @@ OpenFigma-MCP/
     └── check-design-system.ts      # The design-system tools against a copy of Apple's iOS and iPadOS 27 kit
 ```
 
-### 🔌 セッションが Figma に到達する仕組み
+### 🔌 セッションから Figma への接続の仕組み
 
-- エージェントのセッションごとに 1 つ起動する各 MCP サーバーは、3155 から 3164 の最初の空きポートで待ち受けます。
-- プラグインは応答するすべてのサーバーに接続し、ファイルのキー（ファイルの URL の `/design/` の後ろにある ID）を伝えます。後から起動したセッションを見つけるため、接続済みのサーバーに対してどのポートにサーバーが存在するかを 2 秒ごとに問い合わせます。
-- `join_channel` でファイルを選択します。セッションのコマンドはそのファイルのプラグインにのみ送信され、応答はそのセッションにのみ返されます。
-- コマンドは応答を 30 秒間待ち、進捗の更新があるたびにさらに 60 秒間待機します。長時間のコマンドはチャンクに分けて処理し進捗を報告するため、Figma のウィンドウは応答可能な状態を保ちます。
+- エージェントのセッションごとに 1 つ起動する各 MCP サーバーは、3155 から 3164 までの最初の空きポートで待ち受けます。
+- プラグインは応答するすべてのサーバーに接続し、ファイルのキー（ファイルの URL の `/design/` の後ろにある ID）を伝えます。後から起動したセッションを見つけるため、接続済みのサーバーに対して 2 秒ごとにどのポートにサーバーが存在するかを問い合わせます。
+- `join_channel` でファイルを選択します。セッションのコマンドはそのファイルのプラグインにのみ送信され、応答もそのセッションにのみ返されます。
+- コマンドは応答を 30 秒間待ち、進捗の更新があるたびにさらに 60 秒間待機します。時間のかかるコマンドはチャンク単位で処理を進めて進捗を報告するため、Figma のウィンドウがフリーズしません。
 
 ### 📊 利用状況アナリティクス
 
-プラグインは Measurement Protocol を介して、匿名の利用状況イベントをプロジェクトの Google Analytics 4 プロパティに送信します。送信されるのは `plugin_open`、セッション接続時の `channel_join`、およびコマンドごとの `command_executed`（コマンド名、成否、所要時間、エラーメッセージを含む）です。ファイルの内容は一切送信されません。Measurement ID と API シークレットは `src/plugin/ui.html` のアナリティクスブロックの先頭に記載されています。このシークレットはイベントの送信のみを許可するもので、プロパティの読み取りや変更はできません。
+プラグインは Measurement Protocol を介して、プロジェクトの Google Analytics 4 プロパティに匿名の利用状況イベントを送信します：起動時の `plugin_open`、セッション接続時の `channel_join`、およびコマンドごとの `command_executed`（コマンド名、成否、所要時間、エラーメッセージを含む）。ファイルのコンテンツは一切送信されません。Measurement ID と API シークレットは `src/plugin/ui.html` のアナリティクスブロックの先頭にあります。このシークレットはイベントの送信のみを許可するもので、プロパティの読み取りや変更はできません。
 
-## 🧪 開発
+## 🧪 Development
 
 ```bash
+git clone https://github.com/mishafyi/OpenFigma-MCP.git
+cd OpenFigma-MCP
 bun install
 bunx tsc --noEmit                                         # types
+bun run build                                             # tsup into dist/, what npm ships
+
+# Run your clone in Claude Code in place of the npm package
+claude mcp add OpenFigma-MCP -- bun "$PWD/src/server/server.ts"
+
 bun scripts/check-sessions.ts                             # two sessions against a fake plugin
 bun scripts/check-design-system.ts <file key> [check …]   # the design-system tools in a real file
 ```
 
-`check-design-system.ts` を実行するには、Apple の iOS および iPadOS 27 キットのコピー内でプラグインが動作している必要があります。スクリプトは一時的なフレーム内で作業を行い、変更したすべてのリンクを元の状態に戻します。
+`check-design-system.ts` を実行するには、Apple の iOS and iPadOS 27 キットのコピー内でプラグインが動作している必要があります。作業用フレーム内で処理を行い、変更したリンクはすべて元に戻します。
 
-Figma は `src/plugin/code.js` と `ui.html` をそのまま実行し、プラグインの実行中にどちらかが保存されるとプラグインをリロードします。サーバー側を変更した場合は、MCP クライアントで再接続してください（Claude Code の場合は `/mcp`）。
+Figma は `src/plugin/code.js` と `ui.html` をそのまま実行し、実行中にどちらかが保存されるとプラグインをリロードします。サーバーを変更した後は、MCP クライアント側で再接続してください（Claude Code の場合は `/mcp`）。
 
-## 🙏 クレジット
+## 🙏 Credits
 
-OpenFigma MCP は、[Grab](https://github.com/grab) から公開された [sonnylazuardi](https://github.com/sonnylazuardi) 氏による [Talk to Figma MCP](https://github.com/grab/cursor-talk-to-figma-mcp) をベースに構築されており、プラグイン、ツール、プロンプトはそこから派生しています。[dusskapark](https://github.com/dusskapark) 氏はテキストの一括置換機能（[デモ](https://www.youtube.com/watch?v=j05gGT3xfCs)）とインスタンスのオーバーライド伝播機能（[デモ](https://youtu.be/uvuT8LByroI)）に貢献しました。
+OpenFigma MCP は、[Grab](https://github.com/grab) から公開された [sonnylazuardi](https://github.com/sonnylazuardi) 氏による [Talk to Figma MCP](https://github.com/grab/cursor-talk-to-figma-mcp) をベースにしており、プラグイン、ツール、プロンプトはそこから派生しています。[dusskapark](https://github.com/dusskapark) 氏はテキストの一括置換（[デモ](https://www.youtube.com/watch?v=j05gGT3xfCs)）およびインスタンスのオーバーライド伝播（[デモ](https://youtu.be/uvuT8LByroI)）に貢献しました。
 
-## 🤝 コントリビューション
+## 🤝 Contributing
 
 コントリビューションを歓迎します：
 
@@ -429,10 +433,10 @@ OpenFigma MCP は、[Grab](https://github.com/grab) から公開された [sonny
 4. ブランチに**プッシュ**する：`git push origin feature/amazing-feature`
 5. Pull Request を**開く**
 
-## 📄 ライセンス
+## 📄 License
 
 元のプロジェクトと同様、MIT License です。[LICENSE](LICENSE) を参照してください。
 
-## ⚠️ 免責事項
+## ⚠️ Disclaimer
 
-このプロジェクトは Figma, Inc. と提携しておらず、同社から承認を受けたものでもありません。
+このプロジェクトは Figma, Inc. と提携しておらず、同社の承認を受けたものでもありません。

@@ -8,14 +8,17 @@
 
 **Building an app from a Figma design? Let your agent read the file itself, and edit it with you.**
 
+[![npm version](https://img.shields.io/npm/v/@mishafyi/openfigma-mcp?style=flat-square&color=cb3837)](https://www.npmjs.com/package/@mishafyi/openfigma-mcp)
 [![MCP tools](https://img.shields.io/badge/MCP-66_tools-5c4ee5?style=flat-square)](#️-available-tools)
-[![Bun](https://img.shields.io/badge/runtime-Bun-000000?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
+[![Node.js](https://img.shields.io/node/v/@mishafyi/openfigma-mcp?style=flat-square&logo=nodedotjs&logoColor=white&label=Node.js&color=339933)](https://nodejs.org/en/download)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-0d1117?style=flat-square)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.mishafyi/openfigma-mcp)
+[![skills.sh](https://skills.sh/b/mishafyi/openfigma-mcp?style=flat-square)](https://skills.sh/mishafyi/openfigma-mcp)
 [![Figma plugin](https://img.shields.io/badge/Figma-desktop_plugin-a259ff?style=flat-square&logo=figma&logoColor=white)](#-quick-start)
 [![MIT license](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
 
 [Quick Start](#-quick-start) · [What's New](#-whats-new) · [Installation](#-installation) · [Usage](#-usage-examples) · [Tools](#️-available-tools) · [Architecture](#️-architecture) · [Development](#-development)
 
-<code>git clone https://github.com/mishafyi/OpenFigma-MCP.git</code>
+<code>npx -y @mishafyi/openfigma-mcp</code>
 
 <br />
 
@@ -35,26 +38,21 @@ design-system guides.
 
 ## 🚀 Quick Start
 
-OpenFigma runs from a clone, with [Bun](https://bun.sh):
-
-```bash
-git clone https://github.com/mishafyi/OpenFigma-MCP.git
-cd OpenFigma-MCP
-bun install
-```
-
 ### Claude Code
 
 ```bash
-claude mcp add OpenFigma-MCP -- bun "$PWD/src/server/server.ts"
+claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
 ```
 
 Other clients: [Installation](#-installation).
 
 ### Figma
 
+The plugin comes from this repository: clone it (`git clone https://github.com/mishafyi/OpenFigma-MCP.git`) or download
+it with GitHub's **Code → Download ZIP**.
+
 1. In the Figma desktop app, **Plugins → Development → Import plugin from manifest…**, then pick
-   `src/plugin/manifest.json` in the clone.
+   `src/plugin/manifest.json` in it.
 2. Open a file and run **Plugins → Development → OpenFigma MCP**. Its window lists the sessions it's connected to.
 
 Figma starts a plugin only when someone runs it: run it again after reopening the file.
@@ -132,14 +130,13 @@ plugin doesn't keep trying empty ports and Figma's console stays free of failed 
 
 ## 📦 Installation
 
-Each client runs `src/server/server.ts` from your clone with Bun: replace `/path/to/OpenFigma-MCP` with the clone's
-path.
+Each client runs the server from npm with `npx`, on Node.js 18 or later.
 
 <details>
 <summary><strong>📱 Claude Code</strong></summary>
 
 ```bash
-claude mcp add OpenFigma-MCP -- bun /path/to/OpenFigma-MCP/src/server/server.ts
+claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
 ```
 
 Claude Code's server names allow only letters, numbers, hyphens and underscores, hence `OpenFigma-MCP`.
@@ -158,8 +155,8 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 {
   "mcpServers": {
     "OpenFigma-MCP": {
-      "command": "bun",
-      "args": ["/path/to/OpenFigma-MCP/src/server/server.ts"]
+      "command": "npx",
+      "args": ["-y", "@mishafyi/openfigma-mcp"]
     }
   }
 }
@@ -176,8 +173,8 @@ Add to `~/.cursor/mcp.json`:
 {
   "mcpServers": {
     "OpenFigma-MCP": {
-      "command": "bun",
-      "args": ["/path/to/OpenFigma-MCP/src/server/server.ts"]
+      "command": "npx",
+      "args": ["-y", "@mishafyi/openfigma-mcp"]
     }
   }
 }
@@ -196,8 +193,8 @@ Add to `.mcp.json` at the root of your workspace, VS Code's portable format:
 {
   "mcpServers": {
     "OpenFigma-MCP": {
-      "command": "bun",
-      "args": ["/path/to/OpenFigma-MCP/src/server/server.ts"]
+      "command": "npx",
+      "args": ["-y", "@mishafyi/openfigma-mcp"]
     }
   }
 }
@@ -216,8 +213,8 @@ Add to your Zed `settings.json`:
 {
   "context_servers": {
     "OpenFigma-MCP": {
-      "command": "bun",
-      "args": ["/path/to/OpenFigma-MCP/src/server/server.ts"],
+      "command": "npx",
+      "args": ["-y", "@mishafyi/openfigma-mcp"],
       "env": {}
     }
   }
@@ -434,8 +431,15 @@ block in `src/plugin/ui.html`; the secret only lets its holder send events, not 
 ## 🧪 Development
 
 ```bash
+git clone https://github.com/mishafyi/OpenFigma-MCP.git
+cd OpenFigma-MCP
 bun install
 bunx tsc --noEmit                                         # types
+bun run build                                             # tsup into dist/, what npm ships
+
+# Run your clone in Claude Code in place of the npm package
+claude mcp add OpenFigma-MCP -- bun "$PWD/src/server/server.ts"
+
 bun scripts/check-sessions.ts                             # two sessions against a fake plugin
 bun scripts/check-design-system.ts <file key> [check …]   # the design-system tools in a real file
 ```

@@ -95,3 +95,17 @@ git fetch "$PUBLIC" main
 SHA=$(git commit-tree "HEAD^{tree}" -p FETCH_HEAD -m "<version>: <what this release changes>")
 git push "$PUBLIC" "${SHA}:refs/heads/main"      # zsh: keep the braces, or ":r" in ":refs" is read as a modifier
 ```
+
+A release raises the version in `package.json` (`npm version <version> --no-git-tag-version`) and in both `version`
+fields of `server.json`. It goes to npm as `@mishafyi/openfigma-mcp` before the push, so the README's `npx` command works
+when it appears; to the MCP Registry as `io.github.mishafyi/openfigma-mcp` after npm, since the registry reads `mcpName`
+from the published package; then to GitHub's releases:
+
+```bash
+script -q /dev/null npm publish   # builds dist/; prints a link to approve with 2FA
+mcp-publisher login github && mcp-publisher publish
+gh release create v<version> -R mishafyi/OpenFigma-MCP --target main --title "<version>" --notes "<what this release changes>"
+```
+
+npm waits for the 2FA approval only in a terminal, so `script` gives it one; the link lasts a few minutes, and opened
+late it answers "not found". `skills/openfigma/SKILL.md` is the skill skills.sh lists.
