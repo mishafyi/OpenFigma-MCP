@@ -1,5 +1,7 @@
 <div align="center">
 
+**English** · [日本語](README-ja.md) · [한국어](README-ko.md) · [简体中文](README-zh-CN.md)
+
 # OpenFigma MCP
 
 ### Read and edit Figma files from Claude Code, Cursor or any MCP agent.
