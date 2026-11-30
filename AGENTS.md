@@ -102,16 +102,18 @@ when it appears; to the MCP Registry as `io.github.mishafyi/openfigma-mcp` after
 from the published package; then to GitHub's releases:
 
 ```bash
-script -q /dev/null npm publish   # builds dist/; prints a link to approve with 2FA
+npm publish --userconfig ~/.npmrc-publish   # builds dist/
 mcp-publisher login github && mcp-publisher publish
 gh release create v<version> -R mishafyi/OpenFigma-MCP --target main --title "<version>" --notes "<what this release changes>"
 ```
 
-npm waits for the 2FA approval only in a terminal, so `script` gives it one; the link lasts a few minutes, and opened
-late it answers "not found". A 404 on the publish's PUT, or E401 from `npm whoami`, means the CLI's login has
-expired: `npm login` first. A new version can take a few minutes to install from npm, so the registry step waits
-until `npm view @mishafyi/openfigma-mcp version --prefer-online` shows it. `skills/openfigma/SKILL.md` is the
-skill skills.sh lists.
+`~/.npmrc-publish` holds the maintainer's npm token that publishes without a 2FA approval (bypass 2FA, read and write on
+every package), until npm revokes such tokens in January 2027. Without it, `script -q /dev/null npm publish` prints a
+link to approve with 2FA (npm waits for it only in a terminal); the link lasts a few minutes, and opened late it answers
+"not found". E401 from `npm whoami --userconfig ~/.npmrc-publish`, or a 404 on the publish's PUT, means the token or the
+login has expired. A new version can take a few minutes to install from npm, so the registry step waits until
+`npm view @mishafyi/openfigma-mcp version --prefer-online` shows it. `skills/openfigma/SKILL.md` is the skill skills.sh
+lists.
 
 Glama (https://glama.ai/mcp/servers/mishafyi/OpenFigma-MCP) builds the server's Docker image from the public repo with
 the settings on its admin Dockerfile tab: build steps `["pnpm install", "pnpm run build"]`, CMD
