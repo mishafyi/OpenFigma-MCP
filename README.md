@@ -4,7 +4,7 @@
 
 # OpenFigma MCP
 
-### Read and edit Figma files from Claude Code, Cursor or any MCP agent.
+### Let Claude Code, Cursor or any AI agent read and edit your Figma designs.
 
 **Building an app from a Figma design? Let your agent read the file itself, and edit it with you.**
 
@@ -29,9 +29,10 @@
 
 ---
 
-An MCP server and a Figma plugin that let AI agents read and edit Figma and FigJam files: pages, layers and what
-they're made of, components and their properties, styles and variables, text, auto layout, annotations, prototype
-reactions, and exports as images. The plugin runs in the Figma desktop app.
+Ask your agent to code a screen from a frame, list a page's components or replace the text in a frame: it reads the
+Figma file itself and edits it with you, through a plugin in the Figma desktop app. It works on Figma and FigJam files:
+layers, components and their properties, styles and variables, text, auto layout, annotations, prototype reactions and
+exports as images.
 
 OpenFigma MCP is a fork of [Talk to Figma MCP](https://github.com/grab/cursor-talk-to-figma-mcp) by
 [sonnylazuardi](https://github.com/sonnylazuardi), with no relay to run, a session per file, 22 more tools and

@@ -4,7 +4,7 @@
 
 # OpenFigma MCP
 
-### Claude Code, Cursor 및 모든 MCP 에이전트에서 Figma 파일을 읽고 편집하세요.
+### Claude Code, Cursor 등 모든 AI 에이전트가 Figma 디자인을 읽고 편집하게 하세요.
 
 **Figma 디자인으로 앱을 만들고 계신가요? 에이전트가 직접 파일을 읽고 함께 편집하게 해보세요.**
 
@@ -29,7 +29,7 @@
 
 ---
 
-AI 에이전트가 Figma 및 FigJam 파일을 읽고 편집할 수 있게 해주는 MCP 서버 및 Figma 플러그인입니다. 페이지, 레이어와 그 구성 요소, 컴포넌트와 속성, 스타일과 변수, 텍스트, 오토 레이아웃, 주석(annotations), 프로토타입 리액션, 이미지 내보내기 등을 다룰 수 있습니다. 플러그인은 Figma 데스크톱 앱에서 실행됩니다.
+에이전트에게 프레임을 보고 화면을 코딩하거나, 페이지의 컴포넌트를 나열하거나, 프레임의 텍스트를 바꾸도록 요청하면 에이전트가 직접 Figma 파일을 읽고, Figma 데스크톱 앱의 플러그인을 통해 함께 편집합니다. Figma 및 FigJam 파일의 레이어, 컴포넌트와 속성, 스타일과 변수, 텍스트, 오토 레이아웃, 주석(annotations), 프로토타입 리액션, 이미지 내보내기를 다룰 수 있습니다.
 
 OpenFigma MCP는 [sonnylazuardi](https://github.com/sonnylazuardi)의 [Talk to Figma MCP](https://github.com/grab/cursor-talk-to-figma-mcp)를 포크한 프로젝트로, 별도의 중계 서버(relay)를 실행할 필요가 없으며 파일별 세션을 지원하고 22개의 추가 도구와 디자인 시스템 가이드를 제공합니다.
 

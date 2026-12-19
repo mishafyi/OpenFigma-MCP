@@ -1,7 +1,7 @@
 {
   "name": "@mishafyi/openfigma-mcp",
-  "description": "OpenFigma MCP: an MCP server and Figma plugin that let AI agents read and edit Figma files",
-  "version": "0.6.0",
+  "description": "Let Claude Code, Cursor or any AI agent read and edit your Figma designs: an open-source MCP server and Figma plugin.",
+  "version": "0.6.1",
   "module": "dist/server.js",
   "main": "dist/server.js",
   "bin": {
@@ -57,6 +57,12 @@
     "figjam",
     "design-system",
     "claude-code",
-    "ai-agents"
+    "ai-agents",
+    "figma-mcp",
+    "design-to-code",
+    "cursor",
+    "claude",
+    "figma-api",
+    "ui-design"
   ]
 }

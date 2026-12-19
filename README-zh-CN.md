@@ -4,7 +4,7 @@
 
 # OpenFigma MCP
 
-### 在 Claude Code、Cursor 或任何 MCP 代理中读取和编辑 Figma 文件。
+### 让 Claude Code、Cursor 或任何 AI 代理读取和编辑你的 Figma 设计。
 
 **根据 Figma 设计构建应用？让代理亲自读取文件，并与你一起编辑。**
 
@@ -29,7 +29,7 @@
 
 ---
 
-这是一款 MCP 服务器和 Figma 插件，让 AI 代理能够读取和编辑 Figma 与 FigJam 文件：页面、图层及其构成、组件及其属性、样式和变量、文本、自动布局、批注、原型交互，以及导出为图像。插件运行在 Figma 桌面应用中。
+让代理根据一个画框编写页面代码、列出某个页面的组件，或替换画框中的文本：它会亲自读取 Figma 文件，并通过 Figma 桌面应用中的插件与你一起编辑。支持 Figma 与 FigJam 文件中的图层、组件及其属性、样式和变量、文本、自动布局、批注、原型交互，以及导出为图像。
 
 OpenFigma MCP 是 [sonnylazuardi](https://github.com/sonnylazuardi) 开发的 [Talk to Figma MCP](https://github.com/grab/cursor-talk-to-figma-mcp) 的分支（fork），无需运行中继服务，支持单文件独立会话，新增了 22 个工具并内置设计系统指南。
 
