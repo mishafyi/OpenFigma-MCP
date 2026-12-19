@@ -18,12 +18,13 @@ bun install                      # Install dependencies
 bun run build                    # Build MCP server (tsup → dist/)
 bun run dev                      # Build in watch mode
 bun run start                    # Run built MCP server
+bun test                         # The usage events (src/server/telemetry.test.ts)
 bun scripts/check-sessions.ts    # Check two servers side by side against a fake plugin
 bun scripts/check-design-system.ts <file key> [check name …]  # Check the design-system tools on a real kit file
 ```
 
 `check-design-system.ts` needs the plugin running in a copy of Apple's iOS and iPadOS 27 kit; it works in a scratch frame
-and puts back every link it changes. There is no other test suite, and no linter.
+and puts back every link it changes. There is no other test suite besides `bun test`, and no linter.
 
 ## Architecture
 
@@ -42,7 +43,9 @@ that line. `manifest.json` lists the same ports one by one: Figma has no wildcar
 built/bundled**: `code.js` is the runtime artifact. Saving `code.js` or `ui.html` while the plugin runs makes Figma
 reload it, and it reconnects by itself. `ui.html` also sends anonymous usage events to the project's GA4 property over
 the Measurement Protocol (`plugin_open`, `channel_join`, `command_executed`), with the client ID `code.js` keeps in
-`figma.clientStorage`.
+`figma.clientStorage`. The server sends its own to the same stream (`src/server/telemetry.ts`: `server_start`, and
+`tool_call` for every tool, through the `tool` wrapper in `server.ts`), off with `DO_NOT_TRACK=1` or
+`OPENFIGMA_MCP_TELEMETRY=0`.
 
 ### Kit guides (`kits/`)
 One Markdown guide per design-system kit; platform knowledge lives there and in the kit files' documentation links,

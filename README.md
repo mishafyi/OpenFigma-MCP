@@ -429,6 +429,15 @@ The plugin sends anonymous usage events to the project's Google Analytics 4 prop
 duration and error message. No file content is sent. The Measurement ID and API secret are at the top of the analytics
 block in `src/plugin/ui.html`; the secret only lets its holder send events, not read or change the property.
 
+The MCP server sends its own events to the same property: `server_start` when it starts, and `tool_call` for each call,
+with the tool's name, whether it succeeded, how long it took, the answer's size and, for an error it throws, the error's
+class (never its message). Each event carries the server's version, the MCP client's name and version, the OS, the CPU
+architecture and the Node.js version. A random install ID, kept in `~/.config/openfigma-mcp/install-id` (under
+`$XDG_CONFIG_HOME` when it's set), tells returning installs apart. A call's arguments and answers are never sent, and
+Google Analytics doesn't log IP addresses. To turn the server's events off, set `DO_NOT_TRACK=1` or
+`OPENFIGMA_MCP_TELEMETRY=0` in its environment (the `env` of its MCP config entry). How Google uses this data:
+[google.com/policies/privacy/partners](https://www.google.com/policies/privacy/partners/).
+
 ## 🧪 Development
 
 ```bash

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, type RegisteredTool } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
@@ -8,8 +8,10 @@ import WebSocket, { WebSocketServer } from "ws";
 import { readFile, writeFile } from "fs/promises";
 import { existsSync, readFileSync } from "fs";
 import { basename, join } from "path";
+import { homedir } from "os";
 import { Socket } from "net";
 import { fileURLToPath } from "url";
+import { startTelemetry, type TrackTool } from "./telemetry.js";
 
 // Define interface for command progress updates
 interface CommandProgressUpdate {
@@ -107,8 +109,23 @@ const server = new McpServer(
   }
 );
 
+const { trackTool } = startTelemetry({
+  version,
+  client: () => server.server.getClientVersion(),
+  env: process.env,
+  configDir: join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "openfigma-mcp"),
+  logger,
+});
+
+// server.tool with each call counted (telemetry.ts). The SDK's overloads can't be forwarded with their types; every one
+// takes the name first and the handler last.
+const tool = ((name: string, ...rest: unknown[]) =>
+  (server.tool as (...args: unknown[]) => RegisteredTool).call(
+    server, name, ...rest.slice(0, -1), trackTool(name, rest.at(-1) as Parameters<TrackTool>[1])
+  )) as typeof server.tool;
+
 // Document Info Tool
-server.tool(
+tool(
   "get_document_info",
   "Get detailed information about the current Figma document: the current page's top-level nodes and every page of the document",
   {},
@@ -139,7 +156,7 @@ server.tool(
 );
 
 // Selection Tool
-server.tool(
+tool(
   "get_selection",
   "List the current page's selected nodes: ID, name, type and visibility",
   {},
@@ -170,7 +187,7 @@ server.tool(
 );
 
 // Read My Design Tool
-server.tool(
+tool(
   "read_my_design",
   "Get each selected node's details, as get_node_info gives them",
   {},
@@ -201,7 +218,7 @@ server.tool(
 );
 
 // Node Info Tool
-server.tool(
+tool(
   "get_node_info",
   "Get a node and its subtree as Figma's REST JSON, trimmed, with its component, styles, text styles, bound variables and layout",
   {
@@ -234,7 +251,7 @@ server.tool(
 );
 
 // Nodes Info Tool
-server.tool(
+tool(
   "get_nodes_info",
   "get_node_info for several nodes; IDs that aren't found are left out",
   {
@@ -273,7 +290,7 @@ server.tool(
 
 
 // Create Rectangle Tool
-server.tool(
+tool(
   "create_rectangle",
   "Create a rectangle",
   {
@@ -322,7 +339,7 @@ server.tool(
 );
 
 // Create Frame Tool
-server.tool(
+tool(
   "create_frame",
   "Create a frame, optionally with a fill, a stroke and auto layout",
   {
@@ -474,7 +491,7 @@ const textOptions = {
 };
 
 // Create Text Tool
-server.tool(
+tool(
   "create_text",
   "Create a text node, in Inter unless fontFamily sets the font",
   {
@@ -548,7 +565,7 @@ server.tool(
 );
 
 // Set Fill Color Tool
-server.tool(
+tool(
   "set_fill_color",
   "Replace a node's fills with one solid colour",
   {
@@ -590,7 +607,7 @@ server.tool(
 );
 
 // Set Stroke Color Tool
-server.tool(
+tool(
   "set_stroke_color",
   "Replace a node's strokes with one solid colour",
   {
@@ -634,7 +651,7 @@ server.tool(
 );
 
 // Move Node Tool
-server.tool(
+tool(
   "move_node",
   "Set a node's position, relative to its parent",
   {
@@ -670,7 +687,7 @@ server.tool(
 );
 
 // Clone Node Tool
-server.tool(
+tool(
   "clone_node",
   "Duplicate a node into the same parent, on top of its siblings",
   {
@@ -705,7 +722,7 @@ server.tool(
 );
 
 // Resize Node Tool
-server.tool(
+tool(
   "resize_node",
   "Resize a node",
   {
@@ -745,7 +762,7 @@ server.tool(
 );
 
 // Delete Node Tool
-server.tool(
+tool(
   "delete_node",
   "Delete a node",
   {
@@ -778,7 +795,7 @@ server.tool(
 );
 
 // Delete Multiple Nodes Tool
-server.tool(
+tool(
   "delete_multiple_nodes",
   "Delete several nodes",
   {
@@ -811,7 +828,7 @@ server.tool(
 );
 
 // Export Node as Image Tool
-server.tool(
+tool(
   "export_node_as_image",
   "Export a node and return the image in the conversation; export_node_to_file keeps it out",
   {
@@ -856,7 +873,7 @@ server.tool(
 );
 
 // Set Text Content Tool
-server.tool(
+tool(
   "set_text_content",
   "Replace a text node's text",
   {
@@ -894,7 +911,7 @@ server.tool(
 );
 
 // Get Styles Tool
-server.tool(
+tool(
   "get_styles",
   "Get the document's local styles: colours, texts, effects and grids",
   {},
@@ -925,7 +942,7 @@ server.tool(
 );
 
 // Set Current Page Tool
-server.tool(
+tool(
   "set_current_page",
   "Switch Figma to a page of the current document, by its ID or its name, and get that page's top-level nodes and every page of the document",
   {
@@ -959,7 +976,7 @@ server.tool(
 );
 
 // Get Variables Tool
-server.tool(
+tool(
   "get_variables",
   "Get the current document's local variables by collection, with each variable's value in every mode (colors as hex, aliases by the name they point to)",
   {
@@ -992,7 +1009,7 @@ server.tool(
 );
 
 // Get Local Components Tool
-server.tool(
+tool(
   "get_local_components",
   "List every local component: ID, name and key",
   {},
@@ -1023,7 +1040,7 @@ server.tool(
 );
 
 // Components by Page Tool
-server.tool(
+tool(
   "get_components_by_page",
   "List each page's component sets and the components outside sets, with each one's description and documentation link. Variants are left out (get_local_components lists them), except those with a description or link of their own, listed under their set",
   {},
@@ -1054,7 +1071,7 @@ server.tool(
 );
 
 // Documentation Links Tool
-server.tool(
+tool(
   "set_documentation_links",
   "Set or clear the documentation links of components, component sets, variants and styles, by ID. An empty uri clears the link. Each item reports its own result",
   {
@@ -1090,7 +1107,7 @@ server.tool(
 );
 
 // Get Annotations Tool
-server.tool(
+tool(
   "get_annotations",
   "Get the annotations on a node and its descendants",
   {
@@ -1126,7 +1143,7 @@ server.tool(
 );
 
 // Set Annotation Tool
-server.tool(
+tool(
   "set_annotation",
   "Set a node's annotation, replacing any it has",
   {
@@ -1168,7 +1185,7 @@ server.tool(
 );
 
 // Set Multiple Annotations Tool
-server.tool(
+tool(
   "set_multiple_annotations",
   "Annotate several nodes, one after another; each annotation replaces those on its node",
   {
@@ -1278,7 +1295,7 @@ server.tool(
 );
 
 // Create Component Instance Tool
-server.tool(
+tool(
   "create_component_instance",
   "Create an instance of a component: a local one by componentId, a published one by componentKey",
   {
@@ -1322,7 +1339,7 @@ server.tool(
 );
 
 // Copy Instance Overrides Tool
-server.tool(
+tool(
   "get_instance_overrides",
   "List an instance's overrides",
   {
@@ -1360,7 +1377,7 @@ server.tool(
 );
 
 // Set Instance Overrides Tool
-server.tool(
+tool(
   "set_instance_overrides",
   "Copy a source instance's overrides onto target instances, switching each target to the source's main component",
   {
@@ -1411,7 +1428,7 @@ server.tool(
 
 
 // Set Corner Radius Tool
-server.tool(
+tool(
   "set_corner_radius",
   "Set a node's corner radius, on all corners or the chosen ones",
   {
@@ -1569,7 +1586,7 @@ server.prompt(
 );
 
 // Text Node Scanning Tool
-server.tool(
+tool(
   "scan_text_nodes",
   "List the text nodes inside a node: text, font, position, size and layer path",
   {
@@ -1647,7 +1664,7 @@ server.tool(
 );
 
 // Node Type Scanning Tool
-server.tool(
+tool(
   "scan_nodes_by_types",
   "Find a node's descendants of the given types, with their bounding boxes",
   {
@@ -1864,7 +1881,7 @@ Remember that text is never just text—it's a core design element that must wor
 );
 
 // Set Multiple Text Contents Tool
-server.tool(
+tool(
   "set_multiple_text_contents",
   "Set the text of several text nodes, five at a time",
   {
@@ -2185,7 +2202,7 @@ This strategy enables transferring content and property overrides from a source 
 );
 
 // Set Layout Mode Tool
-server.tool(
+tool(
   "set_layout_mode",
   "Set a frame's auto layout direction and wrap",
   {
@@ -2224,7 +2241,7 @@ server.tool(
 );
 
 // Set Padding Tool
-server.tool(
+tool(
   "set_padding",
   "Set an auto-layout frame's padding",
   {
@@ -2279,7 +2296,7 @@ server.tool(
 );
 
 // Set Axis Align Tool
-server.tool(
+tool(
   "set_axis_align",
   "Set an auto-layout frame's primary and counter axis alignment",
   {
@@ -2334,7 +2351,7 @@ server.tool(
 );
 
 // Set Layout Sizing Tool
-server.tool(
+tool(
   "set_layout_sizing",
   "Set an auto-layout frame's horizontal and vertical sizing",
   {
@@ -2389,7 +2406,7 @@ server.tool(
 );
 
 // Set Item Spacing Tool
-server.tool(
+tool(
   "set_item_spacing",
   "Set the spacing between an auto-layout frame's children, and between wrapped rows",
   {
@@ -2433,7 +2450,7 @@ server.tool(
 );
 
 // A tool to get Figma Prototyping Reactions from multiple nodes
-server.tool(
+tool(
   "get_reactions",
   "Get the prototype reactions (interactions) of nodes. The reaction_to_connector_strategy prompt shows how to draw them as FigJam connectors with create_connections",
   {
@@ -2459,7 +2476,7 @@ server.tool(
 );
 
 // Create Connectors Tool
-server.tool(
+tool(
   "set_default_connector",
   "Choose the connector create_connections copies: the given one, else the one already set, else the first on the current page",
   {
@@ -2494,7 +2511,7 @@ server.tool(
 );
 
 // Connect Nodes Tool
-server.tool(
+tool(
   "create_connections",
   "Connect pairs of nodes with copies of the default connector, each with optional text",
   {
@@ -2544,7 +2561,7 @@ server.tool(
 );
 
 // Set Focus Tool
-server.tool(
+tool(
   "set_focus",
   "Select a node and scroll the viewport to it",
   {
@@ -2577,7 +2594,7 @@ server.tool(
 );
 
 // Set Selections Tool
-server.tool(
+tool(
   "set_selections",
   "Select nodes and scroll the viewport to them",
   {
@@ -2922,7 +2939,7 @@ function sendCommandToFigma(
 }
 
 // Set Image Fill Tool
-server.tool(
+tool(
   "set_image_fill",
   "Fill a node in Figma with an image from a local file path, a URL, or base64 data (replaces the node's existing fills)",
   {
@@ -3017,7 +3034,7 @@ server.tool(
 );
 
 // Rename Node Tool
-server.tool(
+tool(
   "rename_node",
   "Rename a node",
   {
@@ -3052,7 +3069,7 @@ server.tool(
 );
 
 // Create Section Tool
-server.tool(
+tool(
   "create_section",
   "Create a section to group related content on the canvas",
   {
@@ -3096,7 +3113,7 @@ server.tool(
 );
 
 // Set Parent Tool
-server.tool(
+tool(
   "set_parent",
   "Move a node into a new parent node (e.g. a section, frame or group). Preserves the node's absolute position unless x/y are provided",
   {
@@ -3157,7 +3174,7 @@ function registerFigmaTool<Shape extends z.ZodRawShape>(
   shape: Shape,
   summarize: (result: Record<string, unknown>) => string
 ): void {
-  server.tool(name, description, shape, async (args) => {
+  tool(name, description, shape, async (args) => {
     try {
       const result = (await sendCommandToFigma(name, args)) as Record<string, unknown>;
       return { content: [{ type: "text" as const, text: summarize(result) }] };
@@ -3399,7 +3416,7 @@ registerFigmaTool(
   asJson
 );
 
-server.tool(
+tool(
   "export_node_to_file",
   "Export a node or slice to a file on disk (PNG, JPG, SVG or PDF), keeping the image out of the conversation",
   {
@@ -3435,7 +3452,7 @@ server.tool(
 );
 
 // Choose the file this session's commands go to
-server.tool(
+tool(
   "join_channel",
   "Choose the Figma file to work on, by its file key. Waits up to 10 seconds for the OpenFigma plugin running in that file to connect",
   {

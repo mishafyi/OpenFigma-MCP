@@ -400,6 +400,8 @@ OpenFigma-MCP/
 
 플러그인은 Measurement Protocol을 통해 프로젝트의 Google Analytics 4 속성으로 익명 사용 이벤트를 전송합니다: 플러그인을 열 때 `plugin_open`, 세션에 연결할 때 `channel_join`, 그리고 각 명령 실행 시 명령 이름, 성공 여부, 소요 시간 및 오류 메시지를 담은 `command_executed`를 보냅니다. 파일 내용은 절대 전송되지 않습니다. Measurement ID와 API 시크릿은 `src/plugin/ui.html`의 애널리틱스 블록 상단에 있으며, 이 시크릿으로는 이벤트를 전송할 수만 있을 뿐 속성을 읽거나 변경할 수는 없습니다.
 
+MCP 서버도 같은 속성으로 자체 이벤트를 보냅니다. 시작할 때 `server_start`를, 호출마다 `tool_call`을 보내며, `tool_call`에는 도구 이름, 성공 여부, 걸린 시간, 응답 크기, 예외로 실패한 경우 오류의 클래스(메시지는 보내지 않음)가 담깁니다. 모든 이벤트에는 서버 버전, MCP 클라이언트의 이름과 버전, OS, CPU 아키텍처, Node.js 버전이 함께 갑니다. `~/.config/openfigma-mcp/install-id`(`$XDG_CONFIG_HOME`이 있으면 그 아래)에 저장하는 무작위 설치 ID로 다시 쓰는 설치를 구분합니다. 호출 인수와 응답은 보내지 않으며, Google Analytics는 IP 주소를 기록하지 않습니다. 서버 이벤트를 끄려면 서버 환경(MCP 설정의 `env`)에 `DO_NOT_TRACK=1` 또는 `OPENFIGMA_MCP_TELEMETRY=0`을 설정하세요. Google의 데이터 사용 방식: [google.com/policies/privacy/partners](https://www.google.com/policies/privacy/partners/)
+
 ## 🧪 개발
 
 ```bash

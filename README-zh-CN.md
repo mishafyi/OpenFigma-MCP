@@ -400,6 +400,8 @@ OpenFigma-MCP/
 
 插件会通过 Measurement Protocol 向本项目的 Google Analytics 4 媒体资源发送匿名使用事件：打开插件时发送 `plugin_open`，连接到会话时发送 `channel_join`，每次执行命令时发送 `command_executed`（包含命令名称、是否成功、耗时和错误信息）。不会发送任何文件内容。Measurement ID 和 API 密钥位于 `src/plugin/ui.html` 中分析代码块的顶部；该密钥仅允许发送事件，无法读取或修改媒体资源。
 
+MCP 服务器也会向同一媒体资源发送自己的事件：启动时发送 `server_start`，每次调用发送 `tool_call`，包含工具名称、是否成功、耗时、回答大小，以及抛出异常时错误的类别（从不包含错误消息）。每个事件都附带服务器版本、MCP 客户端的名称和版本、操作系统、CPU 架构和 Node.js 版本。保存在 `~/.config/openfigma-mcp/install-id`（设置了 `$XDG_CONFIG_HOME` 时位于其下）的随机安装 ID 用于区分再次使用的安装。调用参数和回答从不发送，Google Analytics 也不记录 IP 地址。要关闭服务器的事件，请在服务器环境（MCP 配置的 `env`）中设置 `DO_NOT_TRACK=1` 或 `OPENFIGMA_MCP_TELEMETRY=0`。Google 如何使用这些数据：[google.com/policies/privacy/partners](https://www.google.com/policies/privacy/partners/)
+
 ## 🧪 开发
 
 ```bash

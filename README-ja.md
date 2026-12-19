@@ -400,6 +400,8 @@ OpenFigma-MCP/
 
 プラグインは Measurement Protocol を介して、プロジェクトの Google Analytics 4 プロパティに匿名の利用状況イベントを送信します：起動時の `plugin_open`、セッション接続時の `channel_join`、およびコマンドごとの `command_executed`（コマンド名、成否、所要時間、エラーメッセージを含む）。ファイルのコンテンツは一切送信されません。Measurement ID と API シークレットは `src/plugin/ui.html` のアナリティクスブロックの先頭にあります。このシークレットはイベントの送信のみを許可するもので、プロパティの読み取りや変更はできません。
 
+MCP サーバーも同じプロパティに独自のイベントを送ります。起動時の `server_start` と、呼び出しごとの `tool_call` です。`tool_call` にはツール名、成功したかどうか、かかった時間、回答のサイズ、例外で失敗した場合はエラーのクラス（メッセージは送りません）が入ります。各イベントには、サーバーのバージョン、MCP クライアントの名前とバージョン、OS、CPU アーキテクチャ、Node.js のバージョンが付きます。`~/.config/openfigma-mcp/install-id`（`$XDG_CONFIG_HOME` があればその下）に保存するランダムなインストール ID で、繰り返し使うインストールを見分けます。呼び出しの引数と回答は送らず、Google Analytics は IP アドレスを記録しません。サーバーのイベントを止めるには、サーバーの環境（MCP 設定の `env`）で `DO_NOT_TRACK=1` か `OPENFIGMA_MCP_TELEMETRY=0` を設定してください。Google によるデータの使い方: [google.com/policies/privacy/partners](https://www.google.com/policies/privacy/partners/)
+
 ## 🧪 Development
 
 ```bash
