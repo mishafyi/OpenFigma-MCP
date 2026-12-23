@@ -107,12 +107,12 @@ git push "$PUBLIC" "${SHA}:refs/heads/main"      # zsh: keep the braces, or ":r"
 
 A release raises the version in `package.json` (`npm version <version> --no-git-tag-version`) and in both `version`
 fields of `server.json`. It goes to npm as `@mishafyi/openfigma-mcp` before the push, so the README's `npx` command works
-when it appears; to the MCP Registry as `io.github.mishafyi/openfigma-mcp` after npm, since the registry reads `mcpName`
-from the published package; then to GitHub's releases:
+when it appears, then to GitHub's releases. The release starts `.github/workflows/publish-mcp.yml` in the public repo,
+which waits for npm and puts `io.github.mishafyi/openfigma-mcp` on the MCP Registry with GitHub's own identity, so nobody
+signs in; `gh workflow run publish-mcp.yml -R mishafyi/OpenFigma-MCP` runs it again:
 
 ```bash
 npm publish --userconfig ~/.npmrc-publish   # builds dist/
-mcp-publisher login github && mcp-publisher publish
 gh release create v<version> -R mishafyi/OpenFigma-MCP --target main --title "<version>" --notes "<what this release changes>"
 ```
 
@@ -120,9 +120,7 @@ gh release create v<version> -R mishafyi/OpenFigma-MCP --target main --title "<v
 every package), until npm revokes such tokens in January 2027. Without it, `script -q /dev/null npm publish` prints a
 link to approve with 2FA (npm waits for it only in a terminal); the link lasts a few minutes, and opened late it answers
 "not found". E401 from `npm whoami --userconfig ~/.npmrc-publish`, or a 404 on the publish's PUT, means the token or the
-login has expired. A new version can take a few minutes to install from npm, so the registry step waits until
-`npm view @mishafyi/openfigma-mcp version --prefer-online` shows it. `skills/openfigma/SKILL.md` is the skill skills.sh
-lists.
+login has expired. `skills/openfigma/SKILL.md` is the skill skills.sh lists.
 
 Glama (https://glama.ai/mcp/servers/mishafyi/OpenFigma-MCP) builds the server's Docker image from the public repo with
 the settings on its admin Dockerfile tab: build steps `["pnpm install", "pnpm run build"]`, CMD
