@@ -15,15 +15,15 @@ async function startSession(): Promise<Client> {
   return client;
 }
 
-// Joins the server on `port`, if there is one, and answers every command with that port.
-function fakePlugin(port: number): Promise<void> {
+// Joins the server on `port`, if there is one, as the file `fileName`, and answers every command with that port.
+function fakePlugin(port: number, fileName: string): Promise<void> {
   return new Promise((resolve) => {
     const socket = new WebSocket(`ws://localhost:${port}`);
     socket.on("error", () => resolve()); // nothing listens on this port
     socket.on("message", (data) => {
       const message = JSON.parse(data.toString()) as { type: string; id?: string };
       if (message.type === "hello") {
-        socket.send(JSON.stringify({ type: "file", fileKey: "check-file", fileName: "Check" }));
+        socket.send(JSON.stringify({ type: "file", fileName }));
         resolve();
       } else if (message.type === "command") {
         socket.send(JSON.stringify({ type: "result", id: message.id, result: { port } }));
@@ -42,12 +42,18 @@ const portOf = async (client: Client): Promise<number> =>
 
 const a = await startSession();
 const b = await startSession();
-await Promise.all(PORTS.map(fakePlugin));
-for (const client of [a, b]) assert.match(await call(client, "join_channel", { channel: "check-file" }), /^Working on Check/);
+await Promise.all(PORTS.map((port) => fakePlugin(port, "Перевірка: my app (v2) & more")));
+const join = (client: Client, channel: string): Promise<string> => call(client, "join_channel", { channel });
+const link = `https://www.figma.com/design/Ab12Cd34Ef56Gh78Ij90Kl/${encodeURIComponent("Перевірка--my-app--v2----more")}?node-id=0-1&t=x`;
+assert.match(await join(a, link), /^Working on Перевірка: my app/, "a file's link finds it");
+assert.match(await join(b, "Перевірка: my app (v2) & more"), /^Working on Перевірка: my app/, "so does its name");
+assert.match(await join(a, "Another file"), /isn't running in .*Another file.*Connected files: .*my app/s, "a wrong name lists the open files");
 const [portA, portB] = [await portOf(a), await portOf(b)];
 assert.notEqual(portA, portB, "each session has its own port");
 await a.close();
 assert.equal(await portOf(b), portB, "the other session keeps working after one closes");
+await Promise.all(PORTS.map((port) => fakePlugin(port, "Перевірка: my app (v2) & more")));
+assert.match(await call(b, "get_document_info", {}), /2 open files/, "two files of one name are never guessed between");
 await b.close();
 console.log(`OK: sessions on ports ${portA} and ${portB} work independently`);
 process.exit(0); // the fake plugin's sockets would keep the process alive

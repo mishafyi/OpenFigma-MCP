@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import WebSocket, { WebSocketServer } from "ws";
 import { readFile, writeFile } from "fs/promises";
-import { existsSync, readFileSync } from "fs";
+import { cpSync, existsSync, readFileSync } from "fs";
 import { basename, join } from "path";
 import { homedir } from "os";
 import { Socket } from "net";
@@ -70,6 +70,7 @@ const PORTS = Array.from({ length: 10 }, (_, i) => 3155 + i);
 
 class NoFreePortError extends Error {}
 class FigmaFileNotConnectedError extends Error {}
+class AmbiguousFileError extends Error {}
 class FigmaCommandError extends Error {}
 class KitsFolderMissingError extends Error {}
 
@@ -82,11 +83,23 @@ const KITS_DIR = KITS_CANDIDATES.find((dir) => existsSync(dir));
 if (!KITS_DIR) {
   throw new KitsFolderMissingError(`No kits folder at ${KITS_CANDIDATES.join(" or ")}`);
 }
-// The package's version, from the package.json beside kits/
-const { version } = z.object({ version: z.string() }).parse(JSON.parse(readFileSync(join(KITS_DIR, "..", "package.json"), "utf8")));
+const PACKAGE_DIR = join(KITS_DIR, "..");
+const { version } = z.object({ version: z.string() }).parse(JSON.parse(readFileSync(join(PACKAGE_DIR, "package.json"), "utf8")));
 
-// Plugin connections by file key, and the file this server's commands go to
-const files = new Map<string, { socket: WebSocket; fileName: string }>();
+// `openfigma-mcp plugin` saves the Figma plugin in a folder that stays: Figma runs a loaded plugin from where it lies, and
+// npx clears its own copies. It exits here, before the usage events count a server start.
+if (process.argv[2] === "plugin") {
+  const folder = join(homedir(), "OpenFigma plugin");
+  cpSync(join(PACKAGE_DIR, "src", "plugin"), folder, { recursive: true });
+  console.log(`Saved the Figma plugin ${version}. In the Figma desktop app, open a file, then
+Plugins → Development → Import plugin from manifest…, and pick
+${join(folder, "manifest.json")}`);
+  process.exit(0);
+}
+
+// Each connected plugin's file name, and the name of the file this server's commands go to. Not the file key: Figma
+// gives that only to private plugins.
+const files = new Map<WebSocket, string>();
 let currentFile: string | null = null;
 
 // Commands waiting for the plugin's answer, with the connection each went out on
@@ -2779,14 +2792,32 @@ type FigmaCommand =
   | "bind_color_variable";
 
 type PluginMessage =
-  | { type: "file"; fileKey: string; fileName: string }
+  | { type: "file"; fileName: string }
   | { type: "result"; id: string; result: unknown }
   | { type: "error"; id: string; error: string }
   | { type: "progress"; id: string; data: CommandProgressUpdate }
   | { type: "list_servers" };
 
-const connectedFiles = (): string =>
-  [...files].map(([fileKey, file]) => `${file.fileName} (${fileKey})`).join(", ") || "none";
+const connectedFiles = (): string => [...files.values()].map((name) => JSON.stringify(name)).join(", ") || "none";
+
+// A file's link ends with its name, with hyphens for spaces and signs, so names compare by letters and digits alone.
+const comparableName = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+function nameFrom(linkOrName: string): string {
+  if (!URL.canParse(linkOrName)) return linkOrName;
+  const { pathname } = new URL(linkOrName);
+  return decodeURIComponent(pathname.slice(pathname.lastIndexOf("/") + 1));
+}
+
+function findFile(name: string): { socket: WebSocket; fileName: string } | null {
+  const matches = [...files].filter(([, fileName]) => comparableName(fileName) === comparableName(name));
+  if (matches.length > 1) {
+    throw new AmbiguousFileError(
+      `${matches.length} open files are named ${JSON.stringify(name)}. Close the plugin in the ones you don't want, or rename one and run its plugin again`
+    );
+  }
+  return matches.length === 1 ? { socket: matches[0][0], fileName: matches[0][1] } : null;
+}
 
 // The ports in PORTS where something accepts a connection: the servers of other sessions, which the plugin then joins.
 // A free port refuses, the expected answer, so only other failures are logged.
@@ -2845,11 +2876,8 @@ function acceptPlugin(socket: WebSocket): void {
     }
   });
   socket.on("close", () => {
-    for (const [fileKey, file] of files) {
-      if (file.socket !== socket) continue;
-      files.delete(fileKey);
-      logger.info("Plugin disconnected", { fileKey });
-    }
+    logger.info("Plugin disconnected", { fileName: files.get(socket) });
+    files.delete(socket);
     for (const [id, request] of pendingRequests) {
       if (request.socket !== socket) continue;
       clearTimeout(request.timeout);
@@ -2861,8 +2889,8 @@ function acceptPlugin(socket: WebSocket): void {
 
 function handlePluginMessage(socket: WebSocket, message: PluginMessage): void {
   if (message.type === "file") {
-    files.set(message.fileKey, { socket, fileName: message.fileName });
-    logger.info("Plugin connected", { fileKey: message.fileKey, fileName: message.fileName });
+    files.set(socket, message.fileName);
+    logger.info("Plugin connected", { fileName: message.fileName });
     return;
   }
   if (message.type === "list_servers") {
@@ -2892,13 +2920,13 @@ function handlePluginMessage(socket: WebSocket, message: PluginMessage): void {
   else request.resolve(message.result);
 }
 
-async function waitForFile(fileKey: string, timeoutMs: number): Promise<{ socket: WebSocket; fileName: string }> {
+async function waitForFile(name: string, timeoutMs: number): Promise<string> {
   for (let waited = 0; ; waited += 250) {
-    const file = files.get(fileKey);
-    if (file) return file;
+    const file = findFile(name);
+    if (file) return file.fileName;
     if (waited >= timeoutMs) {
       throw new FigmaFileNotConnectedError(
-        `The OpenFigma plugin isn't running in file ${fileKey}. Connected files: ${connectedFiles()}`
+        `The OpenFigma plugin isn't running in a file named ${JSON.stringify(name)}. Connected files: ${connectedFiles()}`
       );
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -2912,10 +2940,10 @@ function sendCommandToFigma(
   timeoutMs: number = 30000
 ): Promise<unknown> {
   return new Promise((resolve, reject) => {
-    const file = currentFile ? files.get(currentFile) : undefined;
+    const file = currentFile ? findFile(currentFile) : null;
     if (!file) {
       reject(new FigmaFileNotConnectedError(currentFile
-        ? `The OpenFigma plugin in file ${currentFile} isn't connected. Connected files: ${connectedFiles()}`
+        ? `The OpenFigma plugin in ${JSON.stringify(currentFile)} isn't connected. Connected files: ${connectedFiles()}`
         : `Choose a file with join_channel first. Connected files: ${connectedFiles()}`));
       return;
     }
@@ -3454,19 +3482,18 @@ tool(
 // Choose the file this session's commands go to
 tool(
   "join_channel",
-  "Choose the Figma file to work on, by its file key. Waits up to 10 seconds for the OpenFigma plugin running in that file to connect",
+  "Choose the Figma file to work on, by its link or its name. Waits up to 10 seconds for the OpenFigma plugin running in that file to connect",
   {
-    channel: z.string().describe("The file key: the ID after /design/ in the file's URL"),
+    channel: z.string().describe("The file's link (https://www.figma.com/design/…) or its name in Figma"),
   },
   async ({ channel }) => {
     try {
-      const file = await waitForFile(channel, 10000);
-      currentFile = channel;
+      currentFile = await waitForFile(nameFrom(channel), 10000);
       return {
         content: [
           {
             type: "text",
-            text: `Working on ${file.fileName} (${channel})`,
+            text: `Working on ${currentFile}`,
           },
         ],
       };
@@ -3493,6 +3520,8 @@ async function main() {
   // Start the MCP server with stdio transport
   const transport = new StdioServerTransport();
   await server.connect(transport);
+  // The SDK doesn't end the process when the session is gone, and the plugin's port would keep it, and itself, taken
+  process.stdin.on("end", () => process.exit(0));
   logger.info("OpenFigma MCP server running on stdio");
 }
 

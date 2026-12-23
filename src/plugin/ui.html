@@ -1,672 +1,83 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <title>OpenFigma MCP</title>
     <style>
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-          Helvetica, Arial, sans-serif;
-        margin: 0;
-        padding: 20px;
-        color: #e0e0e0;
-        background-color: #1e1e1e;
+      /* Colors and sizes are Figma's and @create-figma-plugin/ui's variables; the controls bring their own styles. */
+      #root {
+        display: flow-root;
       }
-
-      .container {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
+      .line {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
-
-      h1 {
-        font-size: 16px;
-        font-weight: 600;
-        margin-bottom: 10px;
-        color: #ffffff;
-      }
-
-      h2 {
-        font-size: 14px;
-        font-weight: 600;
-        margin-top: 20px;
-        margin-bottom: 8px;
-        color: #ffffff;
-      }
-
-      button {
-        background-color: #18a0fb;
-        border: none;
-        color: white;
-        padding: 8px 12px;
-        border-radius: 6px;
-        margin-top: 8px;
-        margin-bottom: 8px;
-        cursor: pointer;
-        font-size: 14px;
-        transition: background-color 0.2s;
-      }
-
-      button:hover {
-        background-color: #0d8ee0;
-      }
-
-      button.secondary {
-        background-color: #3d3d3d;
-        color: #e0e0e0;
-      }
-
-      button.secondary:hover {
-        background-color: #4d4d4d;
-      }
-
-      button:disabled {
-        background-color: #333333;
-        color: #666666;
-        cursor: not-allowed;
-      }
-
-      input {
-        border: 1px solid #444444;
-        border-radius: 4px;
-        padding: 8px;
-        margin-bottom: 12px;
-        font-size: 14px;
-        width: 100%;
-        box-sizing: border-box;
-        background-color: #2d2d2d;
-        color: #e0e0e0;
-      }
-
-      label {
-        display: block;
-        margin-bottom: 4px;
-        font-size: 12px;
-        font-weight: 500;
-        color: #cccccc;
-      }
-
-      .status {
-        margin-top: 16px;
-        padding: 12px;
-        border-radius: 6px;
-        font-size: 14px;
-      }
-
-      .status.connected {
-        background-color: #1a472a;
-        color: #4ade80;
-      }
-
-      .status.disconnected {
-        background-color: #471a1a;
-        color: #ff9999;
-      }
-
-      .status.info {
-        background-color: #1a3147;
-        color: #66b3ff;
-      }
-
-      .toggle-container {
+      .session {
         display: flex;
         align-items: center;
-        margin-bottom: 12px;
+        gap: var(--space-4);
+        height: var(--space-24);
       }
-
-      .toggle-switch {
-        position: relative;
-        display: inline-block;
-        width: 40px;
-        height: 20px;
-        margin-right: 8px;
+      .session .line {
+        flex: 1;
       }
-
-      .toggle-switch input {
-        opacity: 0;
-        width: 0;
-        height: 0;
-        margin: 0;
-      }
-
-      .toggle-slider {
-        position: absolute;
-        cursor: pointer;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-color: #444444;
-        transition: 0.4s;
-        border-radius: 20px;
-      }
-
-      .toggle-slider:before {
-        position: absolute;
-        content: "";
-        height: 16px;
-        width: 16px;
-        left: 2px;
-        bottom: 2px;
-        background-color: white;
-        transition: 0.4s;
-        border-radius: 50%;
-      }
-
-      input:checked + .toggle-slider {
-        background-color: #18a0fb;
-      }
-
-      input:checked + .toggle-slider:before {
-        transform: translateX(20px);
-      }
-
-      .section {
-        margin-bottom: 24px;
-      }
-
-      .hidden {
-        display: none;
-      }
-
-      .logo {
-        width: 50px;
-        height: 50px;
-      }
-
-      .header {
-        display: flex;
-        align-items: center;
-        margin-bottom: 16px;
-      }
-
-      .header-text {
-        margin-left: 12px;
-      }
-
-      .header-text h1 {
-        margin: 0;
-        font-size: 16px;
-      }
-
-      .header-text p {
-        margin: 4px 0 0 0;
-        font-size: 12px;
-        color: #999999;
-      }
-
-      .tabs {
-        display: flex;
-        border-bottom: 1px solid #444444;
-        margin-bottom: 16px;
-      }
-
-      .tab {
-        padding: 8px 16px;
-        cursor: pointer;
-        font-size: 14px;
-        font-weight: 500;
-        color: #999999;
-      }
-
-      .tab.active {
-        border-bottom: 2px solid #18a0fb;
-        color: #18a0fb;
-      }
-
-      .tab-content {
-        display: none;
-      }
-
-      .tab-content.active {
-        display: block;
-      }
-
-      .link {
-        color: #18a0fb;
-        text-decoration: none;
-        cursor: pointer;
-      }
-
-      .link:hover {
-        text-decoration: underline;
-      }
-
-      .header-logo {
-        padding: 16px;
-        border-radius: 16px;
-        background-color: #333;
-      }
-
-      .header-logo-image {
-        width: 24px;
-        height: 24px;
-        object-fit: contain;
-      }
-      /* Progress styles */
-      .operation-complete {
-        color: #4ade80;
-      }
-      .operation-error {
-        color: #ff9999;
+      /* The library's tabs show no keyboard focus */
+      input:focus-visible ~ div {
+        outline: var(--border-width-1) solid var(--figma-color-border-selected);
       }
     </style>
-  </head>
-
+  <style>.loadingIndicator_M0FcHQ{position:relative;width:var(--space-16);height:var(--space-16);margin:auto}.svg_M0FcHQ{position:absolute;width:var(--space-16);height:var(--space-16);animation:.5s linear infinite rotating_M0FcHQ;fill:currentColor;top:0;left:0}@keyframes rotating_M0FcHQ{0%{transform:rotate(0)}to{transform:rotate(360deg)}}.button_B7qY7Q{position:relative;z-index:var(--z-index-1);display:inline-block}.fullWidth_B7qY7Q{display:block}.disabled_B7qY7Q,.disabled_B7qY7Q *{cursor:not-allowed}.button_B7qY7Q button{position:relative;display:inline-block;height:var(--space-24);padding:var(--space-0)var(--space-8);border:var(--border-width-1)solid transparent;border-radius:var(--border-radius-6)}.fullWidth_B7qY7Q button{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%}.default_B7qY7Q button{background-color:var(--figma-color-bg-brand);color:var(--figma-color-text-onbrand);border-color:#0000}.default_B7qY7Q:not(.disabled_B7qY7Q) button:focus{border-color:var(--figma-color-border-onbrand)}.default_B7qY7Q:not(.disabled_B7qY7Q) button:focus-visible{box-shadow:0 0 0 var(--border-width-1)var(--figma-color-bg)inset}.default_B7qY7Q:not(.disabled_B7qY7Q) button:active{background-color:var(--figma-color-bg-brand-pressed)}.default_B7qY7Q.disabled_B7qY7Q button{background-color:var(--figma-color-bg-disabled);color:var(--figma-color-text-ondisabled)}.default_B7qY7Q.danger_B7qY7Q button{background-color:var(--figma-color-bg-danger);color:var(--figma-color-text-ondanger)}.default_B7qY7Q.danger_B7qY7Q:not(.disabled_B7qY7Q) button:focus{border-color:var(--figma-color-border-danger-strong)}.default_B7qY7Q.danger_B7qY7Q:not(.disabled_B7qY7Q) button:active{background-color:var(--figma-color-bg-danger-pressed)}.default_B7qY7Q.danger_B7qY7Q.disabled_B7qY7Q button{background-color:var(--figma-color-bg-disabled);color:var(--figma-color-text-ondisabled)}.secondary_B7qY7Q button{border-color:var(--figma-color-border);color:var(--figma-color-text);background-color:#0000}.secondary_B7qY7Q:not(.disabled_B7qY7Q) button:focus{border-color:var(--figma-color-border-selected)}.secondary_B7qY7Q:not(.disabled_B7qY7Q) button:active{background-color:var(--figma-color-bg-pressed)}.secondary_B7qY7Q.disabled_B7qY7Q button{border-color:var(--figma-color-border-disabled);color:var(--figma-color-text-disabled)}.secondary_B7qY7Q.danger_B7qY7Q button{border-color:var(--figma-color-border-danger);color:var(--figma-color-text-danger)}.secondary_B7qY7Q.danger_B7qY7Q:not(.disabled_B7qY7Q) button:focus{border-color:var(--figma-color-border-danger-strong)}.secondary_B7qY7Q.danger_B7qY7Q.disabled_B7qY7Q button{border-color:var(--figma-color-border-disabled-strong);color:var(--figma-color-text-disabled)}.loadingIndicator_B7qY7Q{position:absolute;pointer-events:none;top:50%;left:50%;transform:translate(-50%,-50%)}.default_B7qY7Q .loadingIndicator_B7qY7Q{color:var(--figma-color-icon-onbrand)}.default_B7qY7Q.disabled_B7qY7Q .loadingIndicator_B7qY7Q{color:var(--figma-color-icon-ondisabled)}.default_B7qY7Q.danger_B7qY7Q .loadingIndicator_B7qY7Q{color:var(--figma-color-icon-ondanger)}.default_B7qY7Q.danger_B7qY7Q.disabled_B7qY7Q .loadingIndicator_B7qY7Q{color:var(--figma-color-icon-ondisabled)}.secondary_B7qY7Q .loadingIndicator_B7qY7Q{color:var(--figma-color-text)}.secondary_B7qY7Q.disabled_B7qY7Q .loadingIndicator_B7qY7Q{color:var(--figma-color-text-disabled)}.secondary_B7qY7Q.danger_B7qY7Q .loadingIndicator_B7qY7Q{color:var(--figma-color-text-danger)}.secondary_B7qY7Q.danger_B7qY7Q.disabled_B7qY7Q .loadingIndicator_B7qY7Q{color:var(--figma-color-text-disabled)}.children_B7qY7Q{display:inline;pointer-events:none}.loading_B7qY7Q .children_B7qY7Q{visibility:hidden}.tabs_F877ZQ{position:relative;z-index:var(--z-index-1);display:flex;border-bottom:var(--border-width-1)solid var(--figma-color-border)}.tab_F877ZQ{padding:var(--space-8)var(--space-4);color:var(--figma-color-text-secondary)}.tab_F877ZQ:first-child{padding-left:var(--space-8)}.tab_F877ZQ:last-child{padding-right:var(--space-8)}.tab_F877ZQ:hover{color:var(--figma-color-text)}.input_F877ZQ{display:block;width:0;height:0}.value_F877ZQ{height:var(--space-24);padding:var(--space-4)var(--space-8);border-radius:var(--border-radius-4)}label:hover .input_F877ZQ~.value_F877ZQ{background-color:var(--figma-color-bg-secondary)}label .input_F877ZQ:checked~.value_F877ZQ{background-color:var(--figma-color-bg-secondary);color:var(--figma-color-text);font-weight:var(--font-weight-bold)}.children_F877ZQ{color:var(--figma-color-text)}.text_IqDRwQ{color:var(--figma-color-text);pointer-events:none;padding-top:1px;transform:translateY(4px)}.text_IqDRwQ:before{display:block;content:"";pointer-events:none;height:0;margin-top:-9px}.numeric_IqDRwQ{font-variant-numeric:tabular-nums}.left_IqDRwQ{text-align:left}.center_IqDRwQ{text-align:center}.right_IqDRwQ{text-align:right}.bold_LU2odA{font-weight:var(--font-weight-bold)}.link_cliMRA{color:var(--figma-color-text-brand);pointer-events:all;text-decoration:none}.link_cliMRA:hover{text-decoration:underline}.link_cliMRA:focus{border-radius:var(--border-radius-2);background-color:var(--figma-color-bg-selected);outline:0}.fullWidth_cliMRA{display:block}.muted_XO1GWw{color:var(--figma-color-text-secondary)}.extraSmall_AVe5WA{padding:0 var(--space-extra-small)}.small_AVe5WA{padding:0 var(--space-small)}.medium_AVe5WA{padding:0 var(--space-medium)}.large_AVe5WA{padding:0 var(--space-large)}.extraLarge_AVe5WA{padding:0 var(--space-extra-large)}.extraSmall_BPe2_w>.child_BPe2_w:not(:first-child){margin-top:var(--space-extra-small)}.small_BPe2_w>.child_BPe2_w:not(:first-child){margin-top:var(--space-small)}.medium_BPe2_w>.child_BPe2_w:not(:first-child){margin-top:var(--space-medium)}.large_BPe2_w>.child_BPe2_w:not(:first-child){margin-top:var(--space-large)}.extraLarge_BPe2_w>.child_BPe2_w:not(:first-child){margin-top:var(--space-extra-large)}.extraSmall_rf02iQ{height:var(--space-extra-small)}.small_rf02iQ{height:var(--space-small)}.medium_rf02iQ{height:var(--space-medium)}.large_rf02iQ{height:var(--space-large)}.extraLarge_rf02iQ{height:var(--space-extra-large)}:root{--border-width-1:1px;--border-width-4:4px;--border-radius-2:2px;--border-radius-4:4px;--border-radius-6:6px;--border-radius-12:12px;--box-shadow:var(--box-shadow-menu);--box-shadow-menu:0 5px 17px #0003,0 2px 7px #00000026,inset 0 0 0 .5px #000,0 0 0 .5px #0000001a;--box-shadow-modal:0 2px 14px #00000026,0 0 0 .5px #0003;--box-shadow-range-slider:0 1px 3px 0 #0000001a,0 3px 8px 0 #0000001a,0 0 .5px 0 #0000002e,inset 0 0 0 .5px #0000001a;--color-bg-menu:#1e1e1e;--color-bg-overlay:#00000080;--font-family:"Inter","Helvetica",sans-serif;--font-family-code:SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;--font-size-11:11px;--font-size-12:12px;--font-weight-regular:400;--font-weight-bold:600;--line-height-16:16px;--opacity-30:.3;--space-extra-small:8px;--space-small:12px;--space-medium:16px;--space-large:20px;--space-extra-large:24px;--space-0:0;--space-4:4px;--space-6:6px;--space-8:8px;--space-12:12px;--space-16:16px;--space-20:20px;--space-24:24px;--space-28:28px;--space-32:32px;--transition-duration-100:.1s;--transition-duration-300:.3s;--z-index-1:1;--z-index-2:2}.figma-dark{--buncss-light: ;--buncss-dark:initial;color-scheme:dark}*{box-sizing:border-box;border:0 solid}body{background-color:var(--figma-color-bg);color:var(--figma-color-text);font-family:var(--font-family);font-size:var(--font-size-11);font-weight:var(--font-weight-regular);line-height:var(--line-height-16);margin:0}div,span{cursor:default;user-select:none}h1,h2,h3{font-weight:inherit;margin:0}button{-webkit-appearance:none;font:inherit;outline:0;background-color:#0000;border:0;padding:0}hr{border:0;margin:0}label{display:block}input,textarea{-webkit-appearance:none;cursor:default;font:inherit;outline:0;border:0;margin:0;padding:0}svg{display:block}::selection{background-color:var(--figma-color-bg-onselected)}
+</style></head>
   <body>
-    <div class="container">
-      <div class="header">
-        <div class="header-text">
-          <h1>OpenFigma MCP</h1>
-          <p>Connects this file to your Claude Code sessions</p>
-        </div>
-      </div>
-
-      <div class="tabs">
-        <div id="tab-connection" class="tab active">Connection</div>
-        <div id="tab-about" class="tab">About</div>
-      </div>
-
-      <div id="content-connection" class="tab-content active">
-        <div class="section">
-          <button id="btn-connect" class="secondary" style="width: 100%">
-            Pause
-          </button>
-        </div>
-
-        <div id="connection-status" class="status disconnected" style="white-space: pre-line">
-          Starting…
-        </div>
-
-        <!-- Add Progress Bar Section -->
-        <div id="progress-container" class="section hidden">
-          <h2>Operation Progress</h2>
-          <div id="progress-message">No operation in progress</div>
-          <div
-            style="
-              width: 100%;
-              background-color: #444;
-              border-radius: 4px;
-              margin-top: 8px;
-            "
-          >
-            <div
-              id="progress-bar"
-              style="
-                width: 0%;
-                height: 8px;
-                background-color: #18a0fb;
-                border-radius: 4px;
-                transition: width 0.3s;
-              "
-            ></div>
-          </div>
-          <div
-            style="
-              display: flex;
-              justify-content: space-between;
-              margin-top: 4px;
-              font-size: 12px;
-            "
-          >
-            <div id="progress-status">Not started</div>
-            <div id="progress-percentage">0%</div>
-          </div>
-        </div>
-      </div>
-
-      <div id="content-about" class="tab-content">
-        <div class="section">
-          <h2>About OpenFigma MCP</h2>
-          <p>
-            Lets Claude Code sessions read and edit this file through MCP.
-            Built on
-            <a
-              class="link"
-              onclick="window.open(`https://github.com/grab/cursor-talk-to-figma-mcp`, '_blank')"
-              >Talk to Figma</a
-            >.
-          </p>
-
-          <h2>How to Use</h2>
-          <ol>
-            <li>Add the OpenFigma MCP server to Claude Code</li>
-            <li>Run this plugin in the file: it connects to every running session by itself</li>
-            <li>In a session, choose this file with <code>join_channel</code> and its file key</li>
-          </ol>
-          <p style="font-size: 11px; color: #888; margin-top: 16px;">
-            Anonymous usage analytics (plugin opens, command names, success/error) are sent to Google Analytics to help improve the plugin. No file content or personal data is collected.
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <script>
-      // Each OpenFigma MCP server (one per Claude Code session or script) listens on its own port in this range. The
-      // plugin connects to every one that answers and tells it which file it runs in; manifest.json lists the same ports.
-      const PORTS = Array.from({ length: 10 }, (_, i) => 3155 + i);
-      const RETRY_MS = 2000;
-
-      const state = {
-        fileKey: null,
-        fileName: null,
-        paused: false,
-        sockets: new Map(), // port → WebSocket, while connecting or connected
-        sessions: new Map(), // port → session name, once its server has said hello
-        listingPorts: new Set(), // ports whose server lists the others (its hello says listsServers)
-        retryTimer: null, // the pending pass over every port, while no connected server lists the others
-        commandSockets: new Map(), // command id → the socket it came from, so replies go back there
-        commandTracking: new Map(),
-      };
-
-      // --- Anonymous analytics (GA4 Measurement Protocol) ---
-      const analytics = (() => {
-        const MEASUREMENT_ID = "G-GDYV2D72G4";
-        const API_SECRET = "VYCI9ULMRnWzxTDuoWDK5w";
-        // Set ?_dbg=1 on the parent URL or window.__ANALYTICS_DEBUG__ = true
-        // to route events through GA4 DebugView and log validation errors.
-        const DEBUG = window.__ANALYTICS_DEBUG__ === true;
-        const HOST = "https://www.google-analytics.com";
-        const PATH = DEBUG ? "/debug/mp/collect" : "/mp/collect";
-        const ENDPOINT =
-          HOST +
-          PATH +
-          "?measurement_id=" +
-          MEASUREMENT_ID +
-          "&api_secret=" +
-          API_SECRET;
-        const sessionId = Date.now().toString();
-        const sessionStart = Date.now();
-        let clientId = null;
-        const queue = [];
-
-        function send(name, params) {
-          const eventParams = Object.assign(
-            {
-              session_id: sessionId,
-              engagement_time_msec: Math.max(100, Date.now() - sessionStart),
-            },
-            params || {}
-          );
-          if (DEBUG) eventParams.debug_mode = 1;
-          const body = {
-            client_id: clientId,
-            events: [{ name, params: eventParams }],
-          };
-          try {
-            const req = fetch(ENDPOINT, {
-              method: "POST",
-              body: JSON.stringify(body),
-              keepalive: true,
-            });
-            if (DEBUG) {
-              req
-                .then((r) => r.json())
-                .then((j) => console.log("[analytics debug]", name, j))
-                .catch((e) => console.warn("[analytics debug] error", e));
-            } else {
-              req.catch(() => {});
-            }
-          } catch (e) {
-            // analytics must never break the plugin
-          }
-        }
-
-        return {
-          track(event, params) {
-            if (!clientId) {
-              queue.push([event, params]);
-              return;
-            }
-            send(event, params);
-          },
-          setClientId(id) {
-            clientId = id;
-            while (queue.length) {
-              const [e, p] = queue.shift();
-              send(e, p);
-            }
-          },
-        };
-      })();
-      analytics.track("plugin_open");
-
-      // UI Elements
-      const connectButton = document.getElementById("btn-connect");
-      const connectionStatus = document.getElementById("connection-status");
-
-      // Tabs
-      const tabs = document.querySelectorAll(".tab");
-      const tabContents = document.querySelectorAll(".tab-content");
-
-      // Add UI elements for progress tracking
-      const progressContainer = document.getElementById("progress-container");
-      const progressBar = document.getElementById("progress-bar");
-      const progressMessage = document.getElementById("progress-message");
-      const progressStatus = document.getElementById("progress-status");
-      const progressPercentage = document.getElementById("progress-percentage");
-
-      function renderStatus() {
-        const sessions = [...state.sessions].map(([port, name]) => `${name} (port ${port})`);
-        const file = state.fileName ? `${state.fileName}\n${state.fileKey}\n\n` : "";
-        connectionStatus.textContent = state.paused
-          ? `${file}Paused`
-          : sessions.length > 0
-            ? `${file}Connected to:\n${sessions.join("\n")}`
-            : `${file}No Claude Code session is using OpenFigma yet. Sessions show up here as they start.`;
-        // Waiting and paused are normal states, not errors.
-        connectionStatus.className = `status ${sessions.length > 0 && !state.paused ? "connected" : "info"}`;
-        connectButton.textContent = state.paused ? "Resume" : "Pause";
-        connectButton.className = state.paused ? "primary" : "secondary";
-      }
-
-      function connectPort(port) {
-        if (state.paused || state.sockets.has(port)) return;
-        const socket = new WebSocket(`ws://localhost:${port}`);
-        state.sockets.set(port, socket);
-        socket.onmessage = (event) => {
-          let data;
-          try {
-            data = JSON.parse(event.data);
-          } catch (error) {
-            console.error(`Unreadable message from port ${port}:`, error);
-            return;
-          }
-          if (data.type === "hello") {
-            // Whatever else listens on these ports isn't an OpenFigma server.
-            if (data.server !== "openfigma") {
-              socket.close();
-              return;
-            }
-            state.sessions.set(port, data.name);
-            if (data.listsServers) state.listingPorts.add(port);
-            socket.send(JSON.stringify({ type: "file", fileKey: state.fileKey, fileName: state.fileName }));
-            analytics.track("channel_join", { port });
-            renderStatus();
-          } else if (data.type === "command") {
-            runCommand(socket, data);
-          } else if (data.type === "servers") {
-            data.ports.forEach(connectPort);
-          }
-        };
-        socket.onclose = () => {
-          state.sockets.delete(port);
-          state.listingPorts.delete(port);
-          if (state.sessions.delete(port)) {
-            console.warn(`Session on port ${port} disconnected`);
-            renderStatus();
-          }
-          // With no connected server to list the others, the plugin tries every port itself, one pass at a time.
-          if (!state.paused && state.listingPorts.size === 0 && !state.retryTimer) {
-            state.retryTimer = setTimeout(() => {
-              state.retryTimer = null;
-              if (state.listingPorts.size === 0) PORTS.forEach(connectPort);
-            }, RETRY_MS);
-          }
-        };
-      }
-
-      function connectAll() {
-        state.paused = false;
-        PORTS.forEach(connectPort);
-        renderStatus();
-      }
-
-      function pauseAll() {
-        state.paused = true;
-        state.sockets.forEach((socket) => socket.close());
-        renderStatus();
-      }
-
-      // A server that lists the others is asked which ports have servers, instead of the plugin trying every port:
-      // Chrome logs each refused WebSocket in the console, and no code can hide that line.
-      setInterval(() => {
-        const [port] = state.listingPorts;
-        if (!state.paused && port !== undefined) state.sockets.get(port).send(JSON.stringify({ type: "list_servers" }));
-      }, RETRY_MS);
-
-      function runCommand(socket, data) {
-        state.commandSockets.set(data.id, socket);
-        state.commandTracking.set(data.id, {
-          command: data.command,
-          startedAt: Date.now(),
-        });
-        parent.postMessage(
-          {
-            pluginMessage: {
-              type: "execute-command",
-              id: data.id,
-              command: data.command,
-              params: data.params,
-            },
-          },
-          "*"
-        );
-      }
-
-      // Sends a command's progress, result or error back to the session that sent the command.
-      function reply(id, message) {
-        const socket = state.commandSockets.get(id);
-        if (!socket || socket.readyState !== WebSocket.OPEN) {
-          console.error(`The session that sent command ${id} is gone, so its reply is dropped`);
-          return;
-        }
-        socket.send(JSON.stringify(Object.assign({ id }, message)));
-      }
-
-      function trackCommandResult(id, success, errorMessage) {
-        const meta = state.commandTracking.get(id);
-        if (!meta) return;
-        state.commandTracking.delete(id);
-        const params = {
-          command_name: String(meta.command || "unknown"),
-          success: success ? 1 : 0,
-          duration_ms: Date.now() - meta.startedAt,
-        };
-        if (!success && errorMessage) {
-          params.error_message = String(errorMessage).slice(0, 100);
-        }
-        analytics.track("command_executed", params);
-      }
-
-      // Tab switching
-      tabs.forEach((tab) => {
-        tab.addEventListener("click", () => {
-          tabs.forEach((t) => t.classList.remove("active"));
-          tabContents.forEach((c) => c.classList.remove("active"));
-
-          tab.classList.add("active");
-          const contentId = "content-" + tab.id.split("-")[1];
-          document.getElementById(contentId).classList.add("active");
-        });
-      });
-
-      connectButton.addEventListener("click", () => (state.paused ? connectAll() : pauseAll()));
-
-      // Function to update progress UI
-      function updateProgressUI(progressData) {
-        // Show progress container if hidden
-        progressContainer.classList.remove("hidden");
-
-        // Update progress bar
-        const progress = progressData.progress || 0;
-        progressBar.style.width = `${progress}%`;
-        progressPercentage.textContent = `${progress}%`;
-
-        // Update message
-        progressMessage.textContent =
-          progressData.message || "Operation in progress";
-
-        // Update status text based on operation state
-        if (progressData.status === "started") {
-          progressStatus.textContent = "Started";
-          progressStatus.className = "";
-        } else if (progressData.status === "in_progress") {
-          progressStatus.textContent = "In Progress";
-          progressStatus.className = "";
-        } else if (progressData.status === "completed") {
-          progressStatus.textContent = "Completed";
-          progressStatus.className = "operation-complete";
-
-          // Hide progress container after 5 seconds
-          setTimeout(() => {
-            progressContainer.classList.add("hidden");
-          }, 5000);
-        } else if (progressData.status === "error") {
-          progressStatus.textContent = "Error";
-          progressStatus.className = "operation-error";
-        }
-      }
-
-      // Reset progress UI
-      function resetProgressUI() {
-        progressContainer.classList.add("hidden");
-        progressBar.style.width = "0%";
-        progressMessage.textContent = "No operation in progress";
-        progressStatus.textContent = "Not started";
-        progressStatus.className = "";
-        progressPercentage.textContent = "0%";
-      }
-
-      // Listen for messages from the plugin code
-      window.onmessage = (event) => {
-        const message = event.data.pluginMessage;
-        if (!message) return;
-
-        console.log("Received message from plugin:", message);
-
-        switch (message.type) {
-          case "yield":
-            parent.postMessage({ pluginMessage: { type: "yield-done", id: message.id } }, "*");
-            break;
-          case "auto-connect":
-            state.fileKey = message.fileKey;
-            state.fileName = message.fileName;
-            if (!state.fileKey) {
-              connectionStatus.textContent = "Figma gave no file key for this file, so sessions can't find it";
-              break;
-            }
-            connectAll();
-            break;
-          case "command-result":
-            reply(message.id, { type: "result", result: message.result });
-            state.commandSockets.delete(message.id);
-            trackCommandResult(message.id, true);
-            break;
-          case "command-error":
-            reply(message.id, { type: "error", error: message.error });
-            state.commandSockets.delete(message.id);
-            trackCommandResult(message.id, false, message.error);
-            break;
-          case "command_progress":
-            updateProgressUI(message);
-            reply(message.commandId, { type: "progress", data: message });
-            break;
-          case "analytics-client-id":
-            analytics.setClientId(message.clientId);
-            break;
-        }
-      };
-    </script>
-  </body>
+    <div id="root"></div>
+    
+  <script type="module">var x,oe,Ve,B,vo,co,ee,ao,re,bo,yo,Ue,Z=Symbol.for("pv"),io={},mo=[],We=/^m(i|n|o|s|text|space)$/,Co=Array.isArray,ko=mo.slice,W=Object.assign;function U(o){o&&o.parentNode&&o.remove()}function d(o,e,r){var t,n,a,i={},c=arguments.length;for(a in e)a=="key"?t=e[a]:a=="ref"&&typeof o!="function"?n=e[a]:i[a]=e[a];return c>2&&(i.children=c>3?ko.call(arguments,2):r),K(o,i,t,n,null)}function K(o,e,r,t,n){var a={type:o,props:e,key:r,ref:t,__k:null,__:null,__b:0,__e:null,__c:null,constructor:Z,__v:n||++oe,__i:-1,__u:0};return!n&&x.vnode&&x.vnode(a),a}function L(o){return o.children}function E(o,e){this.props=o,this.context=e,this.__g=0}function z(o,e){if(e!=null){for(var r;e<o.__k.length;e++)if((r=o.__k[e])&&r.__e)return r.__e;if(typeof o.type!="function"||o.props.__P)return null}return o.__&&z(o.__,o.__i+1)}function Xo(o){(8&o.__g||(o.__g|=8,B.push(o),co++))&&vo==x.debounceRendering||((vo=x.debounceRendering)||queueMicrotask)(te)}function te(){try{for(var o,e,r,t,n,a,i,c=1;B.length;)if(x.__k&&x.__k(),B.length>c&&B.sort(ee),o=B.shift(),c=B.length,o&&8&o.__g&&(n=o.__P)&&(t=(e=o.__v).__e,a=[],i=[],(r=W({constructor:Z},e)).__v=e.__v+1,x.vnode&&x.vnode(r),wo(n,r,e,o.__n,n.namespaceURI,32&e.__u?[t]:null,a,t||z(e),32&e.__u,i),r.__v=e.__v,r.__.__k[r.__i]=r,ce(a,r,i),e.__=e.__e=null,r.__e!=t))for(;(r=r.__)&&r.__c&&!r.props.__P;)r.__e=null,r.__k.some(function(p){return p&&(r.__e=p.__e)})}finally{(co=B.length)&&(vo||queueMicrotask)(te)}}function ne(o,e,r,t,n,a,i,c,p,s,m){var I,f,l,u,v,g,S,h=t.__k||mo;for(Co(e)||(e=[e]),p=ze(r,e,h,p,g=e.length),I=0;I<g;I++)(l=r.__k[I])!=null&&(f=~l.__i&&h[l.__i]||io,l.__i=I,S=wo(o,l,f,n,a,i,c,p,s,m),u=l.__e,(f.ref!=l.ref||8&f.__u)&&(f.ref&&Lo(f.ref,null,l,f),l.ref&&m.push(l.ref,l.__c||u,l)),v=v||u,!(4&l.__u)||l.__v&&p&&p==f.__e&&typeof l.type=="function"?typeof l.type=="function"&&S!==void 0?p=S:u&&(p=u.nextSibling):p=ae(l,p,o,!f.__v),f.__&&(f.__=f.__e=null),l.__u&=-21);return r.__e=v,p}function ze(o,e,r,t,n){var a,i,c,p,s,m,I,f,l,u=r.length,v=u,g=0,S=0,h=o.__k=Array(n);for(a=0;a<n;a++)(i=e[a])!=null&&typeof i!="boolean"&&typeof i!="function"?(typeof i!="object"||i.constructor===String?i=h[a]=K(null,i):Co(i)?i=h[a]=K(L,{children:i}):i.constructor===Z&&i.__b?i=h[a]=K(i.type,i.props,i.key,i.ref,i.__v):h[a]=i,p=a+g,i.__=o,i.__b=o.__b+1,c=null,~(s=i.__i=Ge(i,r,p,v))&&(v--,(c=r[s])&&(c.__u|=2)),c&&c.__v?(i.__u|=16,s==p-1?g--:s==p+1?g++:s!=p&&(s>p?g--:g++,S=1)):(~s||(n>u?g--:n<u&&g++),typeof i.type!="function"&&(i.__u|=4))):h[a]=null;if(S){for(m=[],I=[],a=0;a<n;a++)if((i=h[a])&&16&i.__u){for(g=0,f=m.length;g<f;)m[l=g+f>>1]<i.__i?g=l+1:f=l;m[g]=i.__i,I[a]=g+1}for(g=m.length;a--;)I[a]&&(I[a]==g?g--:h[a].__u|=4)}if(v)for(a=0;a<u;a++)!(c=r[a])||2&c.__u||(c.__e==t&&(t=z(c)),Ao(c,c));return t}function ae(o,e,r,t){var n,a,i,c,p;if(typeof o.type=="function"){if(o.props.__P)return e;if(n=o.__k)for(a=0;a<n.length;a++)(i=n[a])&&(i.__=o,e=ae(i,e,r,!1));return e}for(e&&!e.parentNode&&(e=z(o))&&!e.parentNode&&(e=null),c=o.__e,p=e;p&&p.nodeType==8;)p=p.nextSibling;for(c!=p&&(!t&&r.moveBefore&&c.parentNode?r.moveBefore(c,e):r.insertBefore(c,e||null)),e=c;(e=e&&e.nextSibling)&&e.nodeType==8&&!e.data.startsWith("$s"););return e}function Y(o,e){return e=e||[],o!=null&&typeof o!="boolean"&&(Co(o)?o.some(function(r){Y(r,e)}):e.push(o)),e}function Ge(o,e,r,t){var n,{key:a,type:i}=o,c=e[r],p=c&&!(2&c.__u);if(c===null&&a==null||p&&a==c.key&&i==c.type)return r;if(t>(p?1:0)){for(n=r-1;n>=0;n--)if((c=e[n])&&!(2&c.__u)&&a==c.key&&i==c.type)return n;for(n=r+1;n<e.length;n++)if((c=e[n])&&!(2&c.__u)&&a==c.key&&i==c.type)return n}return-1}function Qo(o,e,r){r==null&&(r=""),e[0]=="-"?o.setProperty(e,r):o[e]=r}function no(o,e,r,t,n){var a,i;if(e=="style")if(typeof r=="string")o.style.cssText=r;else{if(typeof t=="string"&&(o.style.cssText=t=""),t)for(e in t)r&&e in r||Qo(o.style,e);if(r)for(e in r)t&&r[e]===t[e]||Qo(o.style,e,r[e])}else if(e[0]=="o"&&e[1]=="n")typeof r!="function"&&(r=null),(o.__e||(o.__e={}))[e]=r,r&&typeof t=="function"||(i=yo[e]||(yo[e]=je(e)),(o.__a||(o.__a={}))[e]=bo,a=e!=(e=e.replace(re,"$1")),(e=e.slice(2))[0]<"a"&&(e=e.toLowerCase()),r?o.addEventListener(e,i,a):o.removeEventListener(e,i,a));else{if(n=="http://www.w3.org/2000/svg")e=e.replace(/xlink(H|:h)/,"h").replace(/sName$/,"s");else if(e!="width"&&e!="height"&&e!="href"&&e!="list"&&e!="form"&&e!="tabIndex"&&e!="download"&&e!="rowSpan"&&e!="colSpan"&&e!="role"&&e!="popover"&&e in o)try{return void(o[e]=r==null?"":r)}catch(c){}if(typeof r=="function")return;r==null||r===!1&&e[4]!="-"?o.removeAttribute(e):o.setAttribute(e,e=="popover"&&r==1?"":r)}}function je(o){return function(e){var r=this.__e;if(r){if(r=r[o],e[ao]==null)e[ao]=bo++;else if(e[ao]<this.__a[o])return;return r(x.event?x.event(e):e)}}}function wo(o,e,r,t,n,a,i,c,p,s){var m,I,f,l,u,v,g,S,h,C,y,So,qo,Ko,O,Zo,M,V,R=e.type;if(e.constructor!==Z)return null;128&r.__u&&(p=32&r.__u,m=r.__c.__z)&&(e.__u|=p,I=a=[],m.nodeType==8?c=lo(m,a):a.push(m),c=a[0]||c),(m=x.__b)&&m(e);o:if(typeof R=="function"){f=i.length;try{if(S=e.props,h=(m=R.prototype)&&m.render,C=(m=R.contextType)&&t[m.__c],y=m?C?C.props.value:m.__:t,(l=r.__c)?(e.__c=l,2&l.__g&&(l.__g|=1)):(h?e.__c=l=new R(S,y):(e.__c=l=new E(S,y),l.constructor=R,l.render=Je),C&&C.sub(l),l.state||(l.state={}),l.__n=t,l.__g|=8,l.__h=[],l.__k=[]),h&&(l.__s||(l.__s=l.state),R.getDerivedStateFromProps&&(l.__s==l.state&&(l.__s=W({},l.__s)),W(l.__s,R.getDerivedStateFromProps(S,l.__s)))),u=l.props,v=l.state,l.__v=e,r.__c){if(S!==u&&h&&!R.getDerivedStateFromProps&&l.componentWillReceiveProps&&l.componentWillReceiveProps(S,y),e.__v==r.__v&&!(8&l.__g)||!(4&l.__g)&&l.shouldComponentUpdate&&l.shouldComponentUpdate(S,l.__s,y)===!1){e.__v!=r.__v&&(l.props=S,l.state=l.__s,l.__g&=-9),e.__e=r.__e,e.__k=r.__k,e.__k.some(function(w){w&&(w.__=e)}),mo.push.apply(l.__h,l.__k),l.__k=[],l.__h.length&&i.push(l),c=z(r);break o}l.componentWillUpdate&&l.componentWillUpdate(S,l.__s,y),h&&l.componentDidUpdate&&l.__h.push(function(){l.componentDidUpdate(u,v,g)})}else h&&!R.getDerivedStateFromProps&&l.componentWillMount&&l.componentWillMount(),h&&l.componentDidMount&&l.__h.push(l.componentDidMount);l.context=y,l.props=S,l.__P=o,l.__g&=-5,So=x.__r,qo=h?1:25;do l.__g&=-9,So&&So(e),m=l.render(l.props,l.state=l.__s,l.context);while(8&l.__g&&--qo);h&&(mo.push.apply(l.__h,l.__k),l.__k=[]),l.state=l.__s,l.getChildContext&&(t=W({},t,l.getChildContext())),h&&r.__c&&l.getSnapshotBeforeUpdate&&(g=l.getSnapshotBeforeUpdate(u,v)),Ko=m&&m.type===L&&m.key==null?m.props.children:m,S.__P&&(m=c,n=(o=S.__P).namespaceURI,p=a=null,r.props&&r.props.__P!=o&&(r.__k.some(function(w){w&&Ao(w,w)}),r.__k=null),c=r.__k&&z(r,0)),c=ne(o,Ko,e,r,t,n,a,i,c,p,s),S.__P&&(e.__e=null,c=m),e.__u&=-161,I&&I.some(U),l.__h.length&&i.push(l),1&l.__g&&(l.__g&=-4)}catch(w){if(i.length=f,e.__v=null,p||a)if(w&&w.then){if(e.__u|=128|p,a){for(~(M=a.indexOf(c||void 0))||(M=a.length);(V=a[M-1])&&V.nodeType==8;)M--;for(;M<a.length;M++)if(V=a[M])if(a[M]=null,O){if(V==Zo)break}else{if(V.nodeType!=8)break;V.data.startsWith("$s")&&(Zo=lo(O=V))}}if(!O){for(;c&&c.nodeType==8&&c.nextSibling;)c=c.nextSibling;O=c}(m=lo(O=e.__c.__z||(e.__c.__z=O)))?(e.__e=O,c=m):e.__e=c,c=c&&c.nextSibling}else a&&a.some(U);else e.__e=r.__e;e.__k||(e.__k=r.__k||[]),e.__k.some(function(Yo){Yo&&(Yo.__=e)}),w&&w.then||le(e),(m=r.__c)&&m.__v!=e&&((e.__c=m).__v=e),x.__e(w,e,r)}}else c=e.__e=$e(r.__e,e,r,t,n,a,i,p,s,o);return(m=x.diffed)&&m(e),c}function lo(o,e){if(o&&o.nodeType==8&&o.data.startsWith("$s"))for(var r=1;o=o.nextSibling;){if(o.nodeType==8){if(o.data.startsWith("$s"))r++;else if(o.data.startsWith("/$s")&&!--r)return o}e&&e.push(o)}}function le(o){o&&(o.__c&&(o.__c.__g|=4),o.__k&&o.__k.some(le))}function ce(o,e,r){for(var t=0;t<r.length;)Lo(r[t++],r[t++],r[t++]);x.__c&&x.__c(e,o),o.some(function(n){try{o=n.__h,n.__h=[],o.some(function(a){a.call(n)})}catch(a){x.__e(a,n.__v)}})}function $e(o,e,r,t,n,a,i,c,p,s){var m,I,f,l,u,v,g,S,h=r.props||io,{props:C,type:y}=e;if(y=="svg"?n="http://www.w3.org/2000/svg":y=="math"?n="http://www.w3.org/1998/Math/MathML":n||(n="http://www.w3.org/1999/xhtml"),a){for(m=0;m<a.length;m++)if((u=a[m])&&(y?u.localName==y:u.nodeType==3)){o=u,a[m]=null;break}}if(!o){if(S=s.ownerDocument||document,!y)return S.createTextNode(C);o=S.createElementNS(n,y,C.is?C:s),c&&(x.__m&&x.__m(e,a),c=!1),a=null}if(y){if(s=y=="template"&&o.content||o,a=y=="textarea"&&C.defaultValue!=null?null:a&&ko.call(s.childNodes),!c&&a)for(h={},m=0;m<o.attributes.length;m++)h[(u=o.attributes[m]).name]=u.value;for(m in h)u=h[m],m=="dangerouslySetInnerHTML"?f=u:m=="children"||(m in C)||m=="value"&&("defaultValue"in C)||m=="checked"&&("defaultChecked"in C)||no(o,m,null,u,n);for(m in C)u=C[m],m=="children"?l=u:m=="dangerouslySetInnerHTML"?I=u:m=="value"?v=u:m=="checked"?g=u:c&&typeof u!="function"||h[m]===u||no(o,m,u,h[m],n);I?(c||f&&(I.__html==f.__html||I.__html==o.innerHTML)||(o.innerHTML=I.__html),e.__k=[]):(f&&(o.textContent=""),(y=="foreignObject"||n=="http://www.w3.org/1998/Math/MathML"&&We.test(y))&&(n="http://www.w3.org/1999/xhtml"),ne(s,l,e,r,t,n,a,i,a?a[0]:r.__k&&z(r,0),c,p),a&&a.some(U)),c&&y!="textarea"||(m="value",y=="progress"&&v==null?o.removeAttribute(m):v==null||v===o[m]&&(y!="progress"||v)||no(o,m,v,h[m],n),m="checked",g!=null&&g!=o[m]&&no(o,m,g,h[m],n))}else h===C||c&&o.data==C||(o.data=C);return o}function Lo(o,e,r,t){try{typeof o=="function"?e?e.__x=o(e)||1:t&&(t=t.__c||t.__e)&&(e=t.__x)&&(t.__x=null,typeof e=="function"?e():o(null)):o.current=e}catch(n){x.__e(n,r)}}function Ao(o,e,r){var t,n,a,i;if(x.unmount&&x.unmount(o),!(t=o.ref)||t.current&&t.current!=o.__e||Lo(t,null,e,o),t=o.__c){if(t.componentWillUnmount)try{t.componentWillUnmount()}catch(c){x.__e(c,e)}t.__P=t.__n=null}if(t=o.__k)for(i=0;i<t.length;i++)t[i]&&Ao(t[i],e,typeof o.type!="function"||r&&!o.props.__P);r||((t=o.__c)&&(t=t.__z)&&(n=lo(t,a=[]))&&(t==o.__e&&a.some(U),U(n),U(t)),U(o.__e)),o.__e=o.__c=o.__=null}function Je(o,e,r){return this.constructor(o,r)}function To(o,e){var r,t,n,a;x.__&&x.__(o,e),e.nodeType==9&&(e=e.documentElement),t=(r=o&&32&o.__u)?null:e.__k,e.__k=K(L,{children:[o]}),n=[],a=[],wo(e,e.__k,t||io,io,e.namespaceURI,t?null:e.firstChild?ko.call(e.childNodes):null,n,t?t.__e:e.firstChild,r,a),ce(n,e.__k,a),e.__k.props.children=null}x={__e:function(o,e,r,t){for(var n,a,i;e=e.__;)if((n=e.__c)&&(e=n.__v)&&!(1&n.__g)){n.__g|=4;try{if((i=(a=n.constructor)&&a.getDerivedStateFromError)&&n.setState(a.getDerivedStateFromError(o)),n.componentDidCatch&&(n.componentDidCatch(o,t||{}),i=1),i&&8&n.__g)return void(n.__g|=2)}catch(c){o=c}}throw co=0,o}},oe=0,Ve=function(o){return o!=null&&o.constructor===Z},E.prototype.setState=function(o,e){var r=this.__s;r&&r!=this.state||(r=this.__s=W({},this.state)),typeof o=="function"&&(o=o(W({},r),this.props)),o&&(W(r,o),this.__v&&(e&&this.__k.push(e),Xo(this)))},E.prototype.forceUpdate=function(o){this.__v&&(this.__g|=4,o&&this.__h.push(o),Xo(this))},E.prototype.render=L,B=[],co=0,ee=function(o,e){return o.__v.__b-e.__v.__b},ao=Symbol(),re=/(PointerCapture)$|Capture$/i,bo=0,yo={},Ue=0;var xe,A,ie,Ro=Object.is,po=0,_e=[],fo=[],k=x,{__r:me,diffed:pe,__c:fe,unmount:se}=k;function Ie(o){var e=xe++;k.__h&&k.__h(A,e,po||o),po=0;var r=A.__H||(A.__H={__:[],__h:[]});return r.__[e]||(r.__[e]={})}function Mo(o){return po=1,ge(ve,o)}function ge(o,e,r){var t,n=Ie(2);return n.t=o,n.__c||(n.__=[r?r(e):ve(void 0,e),function(a){var i=(n.__N||n.__)[0],c=n.t(i,a);Ro(i,c)||(n.__N=[c,n.__[1]],n.__c.setState({}))}],n.__c=A,A.__f||(A.__f=!0,A.shouldComponentUpdate=(t=A.shouldComponentUpdate,function(a,i,c){var p=this.__H;if(!p)return!0;var s=!1,m=this.props!=a;if(p.__.some(function(f){f.__N&&(s=!0,Ro(f.__[0],f.__N[0])||(m=!0))}),t){var I=t.call(this,a,i,c);return s?I||m:I}return!s||m}))),n.__}function he(o,e){var r=Ie(7);return Ze(r.__H,e)&&(r.__=o(),r.__H=e),r.__}function D(o,e){return po=8,he(function(){return o},e)}function Se(o){for(var e,r=[],t=function(){try{X(e)}catch(n){o?k.__e(n,{__:(e=e.__P)&&e.__v}):(e.__c=function(){throw n},r.push(e))}};e=fo.shift();)t();fo=r}function qe(){var o;do for(Se(1);o=_e.shift();){var e=o.__H;if(o.__P&&e)try{e.__h.some(X),e.__h.some(Po),e.__h=[]}catch(r){e.__h=[],k.__e(r,o.__v)}}while(fo.length)}k.__k=Se,k.__r=function(o){me&&me(o);var e=o.__c,r=e.__H;r&&(A==e?e.__h=[]:(r.__h.some(X),r.__h.some(Po)),r.__h=[],r.__.some(function(t){t.__N&&(t.__=t.__N),t.u=t.__N=void 0})),A=e,xe=0},k.diffed=function(o){pe&&pe(o);var e=o.__c;e&&e.__H&&(e.__H.__h.length&&de(_e.push(e)),e.__H.__.some(function(r){r.u&&(r.__H=r.u)})),A=null},k.__c=function(o,e){e.some(function(r){try{r.__h.some(X),r.__h=r.__h.filter(function(t){return!t.__||Po(t)})}catch(t){r.__h=[function(){throw t}]}}),fe&&fe(o,e)},k.unmount=function(o){se&&se(o);var e,r,t=o.__c;t&&t.__H&&(t.__H.__.some(function(n){try{if(n.__P&&n.__c){if(r===void 0){for(r=o.__;r&&(!r.__c||!r.__c.__P);)r=r.__;r=r&&r.__c}n.__P=r,de(fo.push(n))}else X(n)}catch(a){e=a}}),t.__H=void 0,e&&k.__e(e,t.__v))};var ue=typeof requestAnimationFrame=="function";function Ke(o){var e=function(){clearTimeout(r),ue&&cancelAnimationFrame(t),setTimeout(o)},r=setTimeout(e,35),t=ue&&requestAnimationFrame(e)}function de(o){o!=1&&ie==k.requestAnimationFrame||((ie=k.requestAnimationFrame)||Ke)(qe)}function X(o){var e=o.__c;typeof e=="function"&&(o.__c=void 0,e())}function Po(o){o.__c=o.__()}function Ze(o,e){return!o||o.length!=e.length||e.some(function(r,t){return!Ro(r,o[t])})}function ve(o,e){return typeof e=="function"?e(o):e}function j(o){return o.filter(function(e){return e!==null}).join(" ")}var Bo=Object.assign;var Qe=/^(-|f[lo].*[^se]$|g.{5,}[^ps]$|z|o[pr]|(W.{5})?[lL]i.*(t|mp)$|an|(bo|s).{4}Im|sca|m.{6}[ds]|ta|c.*[st]$|wido|ini|asp|fill|st)/;var or=Symbol.for("react.forward_ref");function Ce(o){function e(r){var t=Bo({},r);return delete t.ref,o(t,r.ref||null)}return e.$$typeof=or,e.render=o,e.prototype.isReactComponent=!0,e.displayName="ForwardRef("+(o.displayName||o.name)+")",e}var er=Symbol.for("react.element"),rr=/^(?:accent|alignment|arabic|baseline|cap|clip(?!PathU)|color|dominant|fill|flood|font|glyph(?!R)|horiz|image(?!S)|letter|lighting|marker(?!H|W|U)|overline|paint|pointer|shape|stop|strikethrough|stroke|text(?!L)|transform|underline|unicode|units|v|vector|vert|word|writing|x(?!C))[A-Z]/,tr=/[A-Z0-9]/g,nr=typeof document<"u";var ar=function(o){return/fil|che|rad/.test(o)};E.prototype.isReactComponent=!0,["componentWillMount","componentWillReceiveProps","componentWillUpdate"].forEach(function(o){Object.defineProperty(E.prototype,o,{configurable:!0,get:function(){return this["UNSAFE_"+o]},set:function(e){Object.defineProperty(this,o,{configurable:!0,writable:!0,value:e})}})});var ye=x.event;x.event=function(o){return ye&&(o=ye(o)),o.persist=function(){},o.isPropagationStopped=function(){return this.cancelBubble},o.isDefaultPrevented=function(){return this.defaultPrevented},o.nativeEvent=o};var lr={configurable:!0,get:function(){return this.class}},be=x.vnode;x.vnode=function(o){if(typeof o.type=="string")(function(t){var{props:n,type:a}=t,i={},c=a.indexOf("-")==-1;for(var p in n){var s=n[p];if(!(p=="value"&&("defaultValue"in n)&&s==null||nr&&p=="children"&&a=="noscript"||p=="class"||p=="className")){if(p=="style"&&s&&s.constructor==Object){var m=void 0;for(var I in s)typeof s[I]!="number"||Qe.test(I)||(m||(m=s=Bo({},s)),s[I]+="px")}else if(p=="defaultValue"&&"value"in n&&n.value==null)p="value";else if(p=="download"&&s===!0)s="";else if(p=="translate"&&s==="no")s=!1;else if(p[0]=="o"&&p[1]=="n"){var f=p.toLowerCase();f=="ondoubleclick"?p="ondblclick":f!="onchange"||a!="input"&&a!="textarea"||ar(n.type)?f=="onfocus"?p="onfocusin":f=="onblur"&&(p="onfocusout"):f=p="oninput",f=="oninput"&&i[p=f]&&(p="oninputCapture")}else c&&p!="children"&&rr.test(p)?p=p.replace(tr,"-$&").toLowerCase():s===null&&(s=void 0);i[p]=s}}a=="select"&&function(l,u){var v=u.defaultValue!=null?u.defaultValue:u.multiple&&Array.isArray(u.value)?u.value:null;v!=null&&(u.value=Y(l.children).forEach(function(g){g.props.selected=u.multiple?v.indexOf(g.props.value)!=-1:v==g.props.value}))}(n,i),n.class&&!n.className?(i.class=n.class,Object.defineProperty(i,"className",lr)):n.className&&(i.class=i.className=n.className),t.props=i})(o);else if(typeof o.type=="function"&&(("ref"in o.props)&&("prototype"in o.type)&&o.type.prototype.render&&(o.ref=o.props.ref,delete o.props.ref),o.type.defaultProps)){var e=Bo({},o.props);for(var r in o.type.defaultProps)e[r]===void 0&&(e[r]=o.type.defaultProps[r]);o.props=e}o.ref&&!("ref"in o.props)&&Object.defineProperty(o.props,"ref",{value:o.ref,configurable:!0,writable:!0}),o.$$typeof=er,be&&be(o)};function b(o){return Ce(o)}function P(){}var Eo={loadingIndicator:"loadingIndicator_M0FcHQ",svg:"svg_M0FcHQ"};var Q=b(function({color:o,...e},r){return d("div",{...e,ref:r,class:Eo.loadingIndicator},d("svg",{class:Eo.svg,style:typeof o>"u"?void 0:{fill:`var(--figma-color-icon-${o})`}},d("path",{d:"M11.333 3.011a6 6 0 0 0-2.834-.99A.534.534 0 0 1 8 1.5c.001-.276.225-.502.5-.482A7 7 0 1 1 1.019 8.5.473.473 0 0 1 1.5 8c.276 0 .498.224.52.5a6 6 0 1 0 9.313-5.489Z"})))});var T={button:"button_B7qY7Q",fullWidth:"fullWidth_B7qY7Q",disabled:"disabled_B7qY7Q",default:"default_B7qY7Q",danger:"danger_B7qY7Q",secondary:"secondary_B7qY7Q",loadingIndicator:"loadingIndicator_B7qY7Q",children:"children_B7qY7Q",loading:"loading_B7qY7Q"};var so=b(function({children:o,danger:e=!1,disabled:r=!1,fullWidth:t=!1,loading:n=!1,onClick:a=P,onKeyDown:i=P,propagateEscapeKeyDown:c=!0,secondary:p=!1,...s},m){let I=D(function(f){if(i(f),f.key==="Escape"){if(c===!1)f.stopPropagation();f.currentTarget.blur()}},[i,c]);return d("div",{class:j([T.button,p===!0?T.secondary:T.default,e===!0?T.danger:null,t===!0?T.fullWidth:null,r===!0?T.disabled:null,n===!0?T.loading:null])},d("button",{...s,ref:m,disabled:r===!0,onClick:n===!0?void 0:a,onKeyDown:I,tabIndex:0},d("div",{class:T.children},o)),n===!0?d("div",{class:T.loadingIndicator},d(Q,null)):null)});var Do="data-item-id";var J={tabs:"tabs_F877ZQ",tab:"tab_F877ZQ",input:"input_F877ZQ",value:"value_F877ZQ",children:"children_F877ZQ"};var No=b(function({onChange:o=P,onCommand:e,onKeyDown:r=P,onValueChange:t=P,options:n,propagateEscapeKeyDown:a=!0,value:i,...c},p){let s=D(function(f){o(f);let l=f.currentTarget.getAttribute(Do);if(l===null)throw Error("`id` is `null`");let u=n[parseInt(l,10)].value;t(u)},[o,t,n]),m=D(function(f){if(r(f),f.key==="Escape"){if(a===!1)f.stopPropagation();f.currentTarget.blur()}},[r,a]),I=n.find(function(f){return f.value===i});return d(L,null,d("div",{ref:p,class:J.tabs},n.map(function(f,l){return d("label",{key:l,class:J.tab},d("input",{...c,checked:i===f.value,class:J.input,onChange:s,onKeyDown:m,tabIndex:0,type:"radio",value:f.value,[Do]:`${l}`}),d("div",{class:J.value},f.value))})),typeof I>"u"?null:d("div",{class:J.children},I.children))});var uo={text:"text_IqDRwQ",numeric:"numeric_IqDRwQ",left:"left_IqDRwQ",center:"center_IqDRwQ",right:"right_IqDRwQ"};var N=b(function({align:o="left",children:e,numeric:r=!1,...t}){return d("div",{...t,class:j([uo.text,uo[o],r===!0?uo.numeric:null])},e)});function ke(o){return b(function({color:e,...r}){return d("div",{...r,style:{color:typeof e>"u"?"currentColor":`var(--figma-color-icon-${e})`}},o)})}var Fo=ke(d("svg",{fill:"none",height:"16",viewBox:"0 0 16 16",width:"16",xmlns:"http://www.w3.org/2000/svg"},d("path",{d:"M5 8c0-1.65685 1.34315-3 3-3s3 1.34315 3 3-1.34315 3-3 3-3-1.34315-3-3",fill:"currentColor"})));var we={bold:"bold_LU2odA"};var xo=b(function({children:o,...e},r){return d("strong",{...e,ref:r,class:we.bold},o)});var Ho={link:"link_cliMRA",fullWidth:"fullWidth_cliMRA"};var Oo=b(function({children:o,fullWidth:e=!1,href:r,onKeyDown:t=P,propagateEscapeKeyDown:n=!0,target:a,...i},c){let p=D(function(s){if(t(s),s.key==="Escape"){if(n===!1)s.stopPropagation();s.currentTarget.blur()}},[n,t]);return d("a",{...i,ref:c,class:j([Ho.link,e===!0?Ho.fullWidth:null]),href:r,onKeyDown:p,tabIndex:0,target:a},o)});var Le={muted:"muted_XO1GWw"};var oo=b(function({children:o,...e},r){return d("span",{...e,ref:r,class:Le.muted},o)});var Ae={extraSmall:"extraSmall_AVe5WA",small:"small_AVe5WA",medium:"medium_AVe5WA",large:"large_AVe5WA",extraLarge:"extraLarge_AVe5WA"};var _o=b(function({space:o,...e},r){return d("div",{...e,ref:r,class:Ae[o]})});var Vo={extraSmall:"extraSmall_BPe2_w",child:"child_BPe2_w",small:"small_BPe2_w",medium:"medium_BPe2_w",large:"large_BPe2_w",extraLarge:"extraLarge_BPe2_w"};var Uo=b(function({children:o,space:e,...r},t){return d("div",{...r,ref:t,class:Vo[e]},Y(o).map(function(n,a){return d("div",{key:a,class:Vo.child},n)}))});var Te={extraSmall:"extraSmall_rf02iQ",small:"small_rf02iQ",medium:"medium_rf02iQ",large:"large_rf02iQ",extraLarge:"extraLarge_rf02iQ"};var F=b(function({space:o,...e},r){return d("div",{...e,ref:r,class:Te[o]})});function Wo(o){return function(e,r){To(d(o,{...r}),e)}}var Re=Date.now(),{promise:Ir,resolve:Pe}=Promise.withResolvers();async function eo(o,e){let r={client_id:await Ir,events:[{name:o,params:{session_id:String(Re),engagement_time_msec:Math.max(100,Date.now()-Re),...e}}]};try{await fetch("https://www.google-analytics.com/mp/collect?measurement_id=G-GDYV2D72G4&api_secret=VYCI9ULMRnWzxTDuoWDK5w",{method:"POST",body:JSON.stringify(r),keepalive:!0})}catch(t){console.warn(`Usage event ${o} wasn't sent:`,t)}}var Be=Array.from({length:10},(o,e)=>3155+e),Ee=2000,Io="",q=!1,zo=null,De=()=>{return},ro=new Map,jo=new Map,to=new Set,G=new Map;function gr(){let o=[...G.values()];return{fileName:Io,paused:q,sessions:[...jo].sort(([e],[r])=>e-r).map(([e,r])=>{let t=o.find((n)=>n.port===e);return{port:e,name:r,busy:t!==void 0,percent:t?.progress?.progress??null}}),activity:o.find((e)=>e.progress)?.progress?.message??null}}var H=()=>De(gr());function Ne(o){De=o,H()}function go(o){parent.postMessage({pluginMessage:o},"*")}var hr=(o)=>typeof o==="object"&&o!==null&&("type"in o);function Sr(o,e,r){let t;try{t=JSON.parse(r)}catch(n){console.error(`Unreadable message from port ${o}:`,n);return}if(!hr(t))return;if(t.type==="hello"){if(t.server!=="openfigma"){e.close();return}if(jo.set(o,t.name),t.listsServers)to.add(o);e.send(JSON.stringify({type:"file",fileName:Io,fileKey:Io})),eo("channel_join",{port:o}),H()}else if(t.type==="command")G.set(t.id,{port:o,socket:e,name:t.command,startedAt:Date.now(),progress:null}),go({type:"execute-command",id:t.id,command:t.command,params:t.params}),H();else if(t.type==="servers")t.ports.forEach($o)}function $o(o){if(q||ro.has(o))return;let e=new WebSocket(`ws://localhost:${o}`);ro.set(o,e),e.onmessage=(r)=>Sr(o,e,String(r.data)),e.onclose=()=>{if(ro.delete(o),to.delete(o),jo.delete(o))console.warn(`Session on port ${o} disconnected`),H();if(!q&&to.size===0&&zo===null)zo=setTimeout(()=>{if(zo=null,to.size===0)Be.forEach($o)},Ee)}}function Jo(){q=!1,Be.forEach($o),H()}function Fe(){q=!0,ro.forEach((o)=>o.close()),H()}setInterval(()=>{let[o]=to;if(!q&&o!==void 0)ro.get(o)?.send(JSON.stringify({type:"list_servers"}))},Ee);function Go(o,e){let r=G.get(o)?.socket;if(r?.readyState!==WebSocket.OPEN){console.error(`The session that sent command ${o} is gone, so its reply is dropped`);return}r.send(JSON.stringify({id:o,...e}))}function Me(o,e){let r=G.get(o);if(!r)return;G.delete(o),eo("command_executed",{command_name:r.name,duration_ms:Date.now()-r.startedAt,...e}),H()}function He(o){switch(o.type){case"yield":go({type:"yield-done",id:o.id});break;case"auto-connect":Io=o.fileName,Jo();break;case"command-result":Go(o.id,{type:"result",result:o.result}),Me(o.id,{success:1});break;case"command-error":Go(o.id,{type:"error",error:o.error}),Me(o.id,{success:0,error_message:o.error.slice(0,100)});break;case"command_progress":{Go(o.commandId,{type:"progress",data:o});let e=G.get(o.commandId);if(e)G.set(o.commandId,{...e,progress:o});H();break}case"analytics-client-id":Pe(o.clientId);break}}var vr=Symbol.for("pv"),yr=0;function _(o,e,r,t,n,a){e||(e={});var i,c,p=e;if("ref"in p&&typeof o!="function")for(c in p={},e)c=="ref"?i=e[c]:p[c]=e[c];var s={type:o,props:p,key:r,ref:i,__k:null,__:null,__b:0,__e:null,__c:null,constructor:vr,__v:--yr,__i:-1,__u:0};return(n||a)&&(s.__source=n,s.__self=a),x.vnode&&x.vnode(s),s}class Oe extends Error{}function br({paused:o,sessions:e,activity:r}){if(o)return"Paused. No session can reach this file.";if(e.length===0)return"No Claude Code session is using OpenFigma yet. Sessions show up here as they start.";return r??`${e.length} ${e.length===1?"session":"sessions"} can edit this file`}function Cr({port:o,name:e,busy:r,percent:t}){return _("div",{class:"session",role:"listitem",children:[_("div",{children:r?_(Q,{},void 0,!1,void 0,this):_(Fo,{color:"success"},void 0,!1,void 0,this)},void 0,!1,void 0,this),_("div",{class:"line",children:e},void 0,!1,void 0,this),_(oo,{children:t===null?o:`${t}%`},void 0,!1,void 0,this)]},void 0,!0,void 0,this)}function kr(o){let{fileName:e,paused:r,sessions:t}=o;return _(_o,{space:"medium",children:[_(F,{space:"small"},void 0,!1,void 0,this),_("div",{class:"line",children:_(xo,{children:e},void 0,!1,void 0,this)},void 0,!1,void 0,this),_("div",{role:"status",children:_(oo,{children:br(o)},void 0,!1,void 0,this)},void 0,!1,void 0,this),_(F,{space:"extraSmall"},void 0,!1,void 0,this),_("div",{role:"list",children:t.map((n)=>_(Cr,{...n},n.port,!1,void 0,this))},void 0,!1,void 0,this),_(F,{space:"extraSmall"},void 0,!1,void 0,this),r?_(so,{fullWidth:!0,onClick:Jo,children:"Resume"},void 0,!1,void 0,this):_(so,{fullWidth:!0,secondary:!0,onClick:Fe,children:"Pause"},void 0,!1,void 0,this),_(F,{space:"medium"},void 0,!1,void 0,this)]},void 0,!0,void 0,this)}function wr(){return _(_o,{space:"medium",children:[_(F,{space:"medium"},void 0,!1,void 0,this),_(Uo,{space:"medium",children:[_(N,{children:["Lets Claude Code sessions read and edit this file through MCP. Built on"," ",_(Oo,{href:"https://github.com/grab/cursor-talk-to-figma-mcp",target:"_blank",children:"Talk to Figma"},void 0,!1,void 0,this),"."]},void 0,!0,void 0,this),_(N,{children:_(xo,{children:"How to use"},void 0,!1,void 0,this)},void 0,!1,void 0,this),_(N,{children:"1. Add the OpenFigma MCP server to Claude Code."},void 0,!1,void 0,this),_(N,{children:"2. Run this plugin in the file. It connects to every running session by itself."},void 0,!1,void 0,this),_(N,{children:"3. Give your agent this file’s link, or its name."},void 0,!1,void 0,this),_(N,{children:_(oo,{children:"Anonymous usage analytics (plugin opens, command names, success or error) go to Google Analytics to help improve the plugin. No file content or personal data is collected."},void 0,!1,void 0,this)},void 0,!1,void 0,this)]},void 0,!0,void 0,this),_(F,{space:"large"},void 0,!1,void 0,this)]},void 0,!0,void 0,this)}function Lr(o){let[e,r]=Mo("Connection");return _(No,{value:e,onValueChange:r,options:[{value:"Connection",children:_(kr,{...o},void 0,!1,void 0,this)},{value:"About",children:_(wr,{},void 0,!1,void 0,this)}]},void 0,!1,void 0,this)}var ho=document.getElementById("root");if(!ho)throw new Oe("index.html has no #root to draw the window in");var Ar=Wo(Lr);Ne((o)=>Ar(ho,{...o}));new ResizeObserver(()=>go({type:"resize",height:ho.offsetHeight})).observe(ho);window.onmessage=({data:o})=>{if(o.pluginMessage)He(o.pluginMessage)};eo("plugin_open",{});
+</script></body>
 </html>
+
+<!--
+The MIT License (MIT)
+
+Copyright (c) Yuan Qing Lim
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The MIT License (MIT)
+
+Copyright (c) 2015-present Jason Miller
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->

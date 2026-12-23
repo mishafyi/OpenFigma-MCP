@@ -66,8 +66,9 @@ async function sendProgressUpdate(
   return update;
 }
 
-// Show UI
-figma.showUI(__html__, { width: 350, height: 600 });
+// Show UI: the width of Figma's own small windows, as tall as with one session until ui.html measures its content
+const UI_WIDTH = 280;
+figma.showUI(__html__, { width: UI_WIDTH, height: 165, themeColors: true });
 
 // Initialize anonymous analytics client_id (persisted via clientStorage)
 (async () => {
@@ -96,6 +97,9 @@ figma.ui.onmessage = async (msg) => {
       if (resolve) resolve();
       break;
     }
+    case "resize":
+      figma.ui.resize(UI_WIDTH, msg.height);
+      break;
     case "notify":
       figma.notify(msg.message);
       break;
@@ -122,10 +126,9 @@ figma.ui.onmessage = async (msg) => {
   }
 };
 
-// Listen for plugin commands from menu. Sessions pick the file by its key (needs enablePrivatePluginApi), the ID in
-// the file's URL.
+// Listen for plugin commands from menu. Sessions pick the file by its name: figma.fileKey is for private plugins only.
 figma.on("run", ({ command }) => {
-  figma.ui.postMessage({ type: "auto-connect", fileKey: figma.fileKey, fileName: figma.root.name });
+  figma.ui.postMessage({ type: "auto-connect", fileName: figma.root.name });
 });
 
 // Handle commands from UI

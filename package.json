@@ -1,7 +1,7 @@
 {
   "name": "@mishafyi/openfigma-mcp",
   "description": "Let Claude Code, Cursor or any AI agent read and edit your Figma designs: an open-source MCP server and Figma plugin.",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "module": "dist/server.js",
   "main": "dist/server.js",
   "bin": {
@@ -10,18 +10,22 @@
   "files": [
     "dist",
     "kits",
+    "src/plugin",
     "README.md"
   ],
   "type": "module",
   "scripts": {
     "start": "bun run dist/server.js",
     "build": "tsup",
+    "build:plugin": "bun src/plugin-ui/build.ts",
     "build:watch": "tsup --watch",
     "dev": "bun run build:watch",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build && npm run build:plugin"
   },
   "devDependencies": {
+    "@create-figma-plugin/ui": "^4.0.3",
     "@types/bun": "latest",
+    "preact": "^11.3.0",
     "tsup": "^8.4.0",
     "typescript": "^5.0.0"
   },

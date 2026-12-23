@@ -45,10 +45,14 @@ claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
 
 ### Figma
 
-插件包含在本仓库中：克隆仓库（`git clone https://github.com/mishafyi/OpenFigma-MCP.git`）或通过 GitHub 的 **Code → Download ZIP** 下载。
+```bash
+npx -y @mishafyi/openfigma-mcp plugin
+```
 
-1. 在 Figma 桌面应用中，打开 **Plugins → Development → Import plugin from manifest…**，然后选择仓库中的 `src/plugin/manifest.json`。
-2. 打开一个文件，运行 **Plugins → Development → OpenFigma MCP**。插件窗口会列出已连接的会话。
+该命令会把插件保存到主目录的 `OpenFigma plugin` 文件夹；再次运行即可更新。
+
+1. 在 Figma 桌面应用中打开一个文件，通过 **Plugins → Development → Import plugin from manifest…** 选择该文件夹中的 `manifest.json`。
+2. 运行 **Plugins → Development → OpenFigma MCP**。插件窗口会列出已连接的会话。
 
 Figma 只有在手动运行插件时才会启动它：重新打开文件后请再次运行插件。
 
@@ -60,10 +64,10 @@ Figma 只有在手动运行插件时才会启动它：重新打开文件后请�
 ### 向代理提问
 
 ```text
-Join Figma file <file key> and list the components on its Buttons page.
+List the components on the Buttons page of https://www.figma.com/design/…
 ```
 
-文件 key 是文件 URL 中 `/design/` 后面的 ID。
+粘贴正在运行插件的文件链接即可，也可以使用文件名。
 
 ## 🆕 更新内容
 
@@ -71,7 +75,7 @@ OpenFigma MCP 保留了 Talk to Figma MCP 的全部 44 个工具，重构了会�
 
 ### 🔌 无需中继，单文件独立会话
 
-Talk to Figma MCP 需要手动启动一个 WebSocket 中继（`bun socket`），并将插件中的频道名称复制到会话中。而在 OpenFigma 中，每个 MCP 服务器都会在 3155 到 3164 之间自动寻找第一个空闲端口直接监听插件，插件也会自动连接到所有会话。会话通过 `join_channel` 和文件 key 指定要操作的文件：其命令只会发往该文件，响应也只会返回给该会话，因此多个会话可以同时处理多个文件。
+Talk to Figma MCP 需要手动启动一个 WebSocket 中继（`bun socket`），并将插件中的频道名称复制到会话中。而在 OpenFigma 中，每个 MCP 服务器都会在 3155 到 3164 之间自动寻找第一个空闲端口直接监听插件，插件也会自动连接到所有会话。会话通过 `join_channel` 和文件链接指定要操作的文件：其命令只会发往该文件，响应也只会返回给该会话，因此多个会话可以同时处理多个文件。
 
 较晚启动的会话会通过已连接的服务器被发现（已连接的服务器会列出有服务运行的端口），因此插件不会不断轮询空闲端口，Figma 控制台也不会出现连接失败的报错。
 
@@ -361,7 +365,7 @@ Claude Code 的服务器名称仅允许使用字母、数字、连字符和下�
 
 | 工具 | 功能说明 |
 |------|--------------|
-| `join_channel` | 通过文件 key 选择要操作的文件，并最多等待 10 秒让对应的插件完成连接 |
+| `join_channel` | 通过文件链接或名称选择要操作的文件，并最多等待 10 秒让对应的插件完成连接 |
 
 ### 💡 提示词（Prompts）
 
@@ -384,10 +388,11 @@ Agent session ←(stdio)→ MCP server, first free port from 3155–3164 ←(Web
 OpenFigma-MCP/
 ├── src/
 │   ├── server/server.ts            # MCP server: tools, prompts and the plugin connections
-│   └── plugin/                     # Figma plugin, run as is (not bundled)
-│       ├── manifest.json           # The ports it may reach, one by one
-│       ├── code.js                 # Runs the commands in the file
-│       └── ui.html                 # Connects to the sessions and passes commands and answers
+│   ├── plugin/                     # Figma plugin
+│   │   ├── manifest.json           # The ports it may reach, one by one
+│   │   ├── code.js                 # Runs the commands in the file
+│   │   └── ui.html                 # The plugin's window, built from plugin-ui/
+│   └── plugin-ui/                  # The window: connects to the sessions and passes commands and answers
 ├── kits/                           # A guide per design-system kit
 └── scripts/
     ├── check-sessions.ts           # Two servers side by side against a fake plugin
@@ -403,7 +408,7 @@ OpenFigma-MCP/
 
 ### 📊 使用情况分析
 
-插件会通过 Measurement Protocol 向本项目的 Google Analytics 4 媒体资源发送匿名使用事件：打开插件时发送 `plugin_open`，连接到会话时发送 `channel_join`，每次执行命令时发送 `command_executed`（包含命令名称、是否成功、耗时和错误信息）。不会发送任何文件内容。Measurement ID 和 API 密钥位于 `src/plugin/ui.html` 中分析代码块的顶部；该密钥仅允许发送事件，无法读取或修改媒体资源。
+插件会通过 Measurement Protocol 向本项目的 Google Analytics 4 媒体资源发送匿名使用事件：打开插件时发送 `plugin_open`，连接到会话时发送 `channel_join`，每次执行命令时发送 `command_executed`（包含命令名称、是否成功、耗时和错误信息）。不会发送任何文件内容。Measurement ID 和 API 密钥位于 `src/plugin-ui/analytics.ts` 的顶部；该密钥仅允许发送事件，无法读取或修改媒体资源。
 
 MCP 服务器也会向同一媒体资源发送自己的事件：启动时发送 `server_start`，每次调用发送 `tool_call`，包含工具名称、是否成功、耗时、回答大小，以及抛出异常时错误的类别（从不包含错误消息）。每个事件都附带服务器版本、MCP 客户端的名称和版本、操作系统、CPU 架构和 Node.js 版本。保存在 `~/.config/openfigma-mcp/install-id`（设置了 `$XDG_CONFIG_HOME` 时位于其下）的随机安装 ID 用于区分再次使用的安装。调用参数和回答从不发送，Google Analytics 也不记录 IP 地址。要关闭服务器的事件，请在服务器环境（MCP 配置的 `env`）中设置 `DO_NOT_TRACK=1` 或 `OPENFIGMA_MCP_TELEMETRY=0`。Google 如何使用这些数据：[google.com/policies/privacy/partners](https://www.google.com/policies/privacy/partners/)
 
@@ -413,19 +418,20 @@ MCP 服务器也会向同一媒体资源发送自己的事件：启动时发送 
 git clone https://github.com/mishafyi/OpenFigma-MCP.git
 cd OpenFigma-MCP
 bun install
-bunx tsc --noEmit                                         # types
+bunx tsc --noEmit && bunx tsc -p src/plugin-ui            # types
 bun run build                                             # tsup into dist/, what npm ships
+bun run build:plugin                                      # the plugin's window, src/plugin/ui.html
 
 # Run your clone in Claude Code in place of the npm package
 claude mcp add OpenFigma-MCP -- bun "$PWD/src/server/server.ts"
 
 bun scripts/check-sessions.ts                             # two sessions against a fake plugin
-bun scripts/check-design-system.ts <file key> [check …]   # the design-system tools in a real file
+bun scripts/check-design-system.ts <file link> [check …]   # the design-system tools in a real file
 ```
 
 运行 `check-design-system.ts` 时，需要在 Apple iOS 和 iPadOS 27 套件的副本中保持插件运行；它会在一个临时画框中进行测试，并在结束后还原它所修改的每一个链接。
 
-Figma 会直接运行 `src/plugin/code.js` 和 `ui.html`，如果在插件运行期间保存了这两个文件中的任何一个，Figma 会自动重新加载插件。修改服务器代码后，请在 MCP 客户端中重新连接服务器（在 Claude Code 中运行 `/mcp`）。
+Figma 会直接运行 `src/plugin/code.js`，以及由 `bun run build:plugin` 从 `src/plugin-ui/` 构建的 `ui.html`；如果在插件运行期间保存了这两个文件中的任何一个，Figma 会自动重新加载插件。修改服务器代码后，请在 MCP 客户端中重新连接服务器（在 Claude Code 中运行 `/mcp`）。
 
 ## 🙏 致谢
 

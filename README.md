@@ -50,12 +50,15 @@ Other clients: [Installation](#-installation).
 
 ### Figma
 
-The plugin comes from this repository: clone it (`git clone https://github.com/mishafyi/OpenFigma-MCP.git`) or download
-it with GitHub's **Code → Download ZIP**.
+```bash
+npx -y @mishafyi/openfigma-mcp plugin
+```
 
-1. In the Figma desktop app, **Plugins → Development → Import plugin from manifest…**, then pick
-   `src/plugin/manifest.json` in it.
-2. Open a file and run **Plugins → Development → OpenFigma MCP**. Its window lists the sessions it's connected to.
+This saves the plugin in `OpenFigma plugin` in your home folder. Run it again to update the plugin.
+
+1. In the Figma desktop app, open a file, then **Plugins → Development → Import plugin from manifest…**, and pick
+   `manifest.json` in that folder.
+2. Run **Plugins → Development → OpenFigma MCP**. Its window lists the sessions it's connected to.
 
 Figma starts a plugin only when someone runs it: run it again after reopening the file.
 
@@ -67,10 +70,10 @@ Figma starts a plugin only when someone runs it: run it again after reopening th
 ### Ask your agent
 
 ```text
-Join Figma file <file key> and list the components on its Buttons page.
+List the components on the Buttons page of https://www.figma.com/design/…
 ```
 
-The file key is the ID after `/design/` in the file's URL.
+Paste the link of the file the plugin runs in; its name works too.
 
 ## 🆕 What's New
 
@@ -81,7 +84,7 @@ design-system guides, and fixes commands that timed out, failed without saying s
 
 Talk to Figma MCP needs a WebSocket relay started by hand (`bun socket`) and a channel name copied from the plugin into
 the session. In OpenFigma each MCP server listens for the plugin itself, on the first free port from 3155 to 3164, and
-the plugin connects to every session on its own. A session picks its file with `join_channel` and the file key: its
+the plugin connects to every session on its own. A session picks its file with `join_channel` and the file's link: its
 commands go only to that file and the answers come back only to that session, so several sessions can work in several
 files at once.
 
@@ -385,7 +388,7 @@ Add to your Zed `settings.json`:
 
 | Tool | What it does |
 |------|--------------|
-| `join_channel` | Chooses the file to work on, by its file key, and waits up to 10 seconds for its plugin to connect |
+| `join_channel` | Chooses the file to work on, by its link or name, and waits up to 10 seconds for its plugin to connect |
 
 ### 💡 Prompts
 
@@ -408,10 +411,11 @@ Agent session ←(stdio)→ MCP server, first free port from 3155–3164 ←(Web
 OpenFigma-MCP/
 ├── src/
 │   ├── server/server.ts            # MCP server: tools, prompts and the plugin connections
-│   └── plugin/                     # Figma plugin, run as is (not bundled)
-│       ├── manifest.json           # The ports it may reach, one by one
-│       ├── code.js                 # Runs the commands in the file
-│       └── ui.html                 # Connects to the sessions and passes commands and answers
+│   ├── plugin/                     # Figma plugin
+│   │   ├── manifest.json           # The ports it may reach, one by one
+│   │   ├── code.js                 # Runs the commands in the file
+│   │   └── ui.html                 # The plugin's window, built from plugin-ui/
+│   └── plugin-ui/                  # The window: connects to the sessions and passes commands and answers
 ├── kits/                           # A guide per design-system kit
 └── scripts/
     ├── check-sessions.ts           # Two servers side by side against a fake plugin
@@ -421,9 +425,9 @@ OpenFigma-MCP/
 ### 🔌 How sessions reach Figma
 
 - Each MCP server, one per agent session, listens on the first free port from 3155 to 3164.
-- The plugin connects to every server that answers and tells it the file's key, the ID after `/design/` in the file's
-  URL. To find sessions that start later, it asks a connected server every 2 seconds which ports have servers.
-- `join_channel` picks the file. A session's commands go only to that file's plugin, and the answers come back only to
+- The plugin connects to every server that answers and tells it the file's name, which the file's link ends
+  with. To find sessions that start later, it asks a connected server every 2 seconds which ports have servers.
+- `join_channel` picks the file by that name. Two open files of one name are never guessed between. A session's commands go only to that file's plugin, and the answers come back only to
   that session.
 - A command waits 30 seconds for its answer, and 60 seconds after each progress update. Long commands work in chunks
   and report progress, so Figma's window keeps responding.
@@ -432,8 +436,8 @@ OpenFigma-MCP/
 
 The plugin sends anonymous usage events to the project's Google Analytics 4 property over the Measurement Protocol:
 `plugin_open`, `channel_join` when it connects to a session, and `command_executed` per command with its name, success,
-duration and error message. No file content is sent. The Measurement ID and API secret are at the top of the analytics
-block in `src/plugin/ui.html`; the secret only lets its holder send events, not read or change the property.
+duration and error message. No file content is sent. The Measurement ID and API secret are at the top of
+`src/plugin-ui/analytics.ts`; the secret only lets its holder send events, not read or change the property.
 
 The MCP server sends its own events to the same property: `server_start` when it starts, and `tool_call` for each call,
 with the tool's name, whether it succeeded, how long it took, the answer's size and, for an error it throws, the error's
@@ -450,21 +454,23 @@ Google Analytics doesn't log IP addresses. To turn the server's events off, set 
 git clone https://github.com/mishafyi/OpenFigma-MCP.git
 cd OpenFigma-MCP
 bun install
-bunx tsc --noEmit                                         # types
+bunx tsc --noEmit && bunx tsc -p src/plugin-ui            # types
 bun run build                                             # tsup into dist/, what npm ships
+bun run build:plugin                                      # the plugin's window, src/plugin/ui.html
 
 # Run your clone in Claude Code in place of the npm package
 claude mcp add OpenFigma-MCP -- bun "$PWD/src/server/server.ts"
 
 bun scripts/check-sessions.ts                             # two sessions against a fake plugin
-bun scripts/check-design-system.ts <file key> [check …]   # the design-system tools in a real file
+bun scripts/check-design-system.ts <file link> [check …]   # the design-system tools in a real file
 ```
 
 `check-design-system.ts` needs the plugin running in a copy of Apple's iOS and iPadOS 27 kit; it works in a scratch
 frame and puts back every link it changes.
 
-Figma runs `src/plugin/code.js` and `ui.html` as they are, and reloads the plugin when either is saved while it runs. After
-changing the server, reconnect it in your MCP client (`/mcp` in Claude Code).
+Figma runs `src/plugin/code.js` as it is and `ui.html` as `bun run build:plugin` builds it from `src/plugin-ui/`, and
+reloads the plugin when either is saved while it runs. After changing the server, reconnect it in your MCP client (`/mcp`
+in Claude Code).
 
 ## 🙏 Credits
 
@@ -472,7 +478,9 @@ OpenFigma MCP builds on [Talk to Figma MCP](https://github.com/grab/cursor-talk-
 [sonnylazuardi](https://github.com/sonnylazuardi), published by [Grab](https://github.com/grab), whose plugin, tools
 and prompts it started from. [dusskapark](https://github.com/dusskapark) contributed its bulk text replacement
 ([demo](https://www.youtube.com/watch?v=j05gGT3xfCs)) and instance override propagation
-([demo](https://youtu.be/uvuT8LByroI)).
+([demo](https://youtu.be/uvuT8LByroI)). The plugin's window is drawn with
+[@create-figma-plugin/ui](https://github.com/yuanqing/create-figma-plugin), Yuan Qing Lim's components in Figma's own
+style.
 
 ## 🤝 Contributing
 

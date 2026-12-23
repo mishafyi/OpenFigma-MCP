@@ -1,5 +1,5 @@
 // Checks OpenFigma's design-system tools against a real kit file, the user's copy of Apple's iOS and iPadOS 27 kit,
-// with the OpenFigma plugin running in it. Usage: bun scripts/check-design-system.ts <file key> [check name …]
+// with the OpenFigma plugin running in it. Usage: bun scripts/check-design-system.ts <file link> [check name …]
 import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -330,7 +330,7 @@ async function checkLinkProgress(): Promise<void> {
   const session = new Client({ name: "check-design-system", version: "1.0.0" });
   await session.connect(transport);
   try {
-    assert.match(await call(session, "join_channel", { channel: fileKey }), /^Working on /);
+    assert.match(await call(session, "join_channel", { channel: fileLink }), /^Working on /);
     const set = await toggleSet(session);
     await setLinks(session, [{ id: set.id, uri: set.link ?? "" }]);
     assert.match(log, /Progress.*set_documentation_links/, "the plugin reports progress while writing links");
@@ -378,14 +378,14 @@ async function checkInstructions(): Promise<void> {
   }
 }
 
-const [fileKey] = process.argv.slice(2);
-if (!fileKey) {
-  console.error("Usage: bun scripts/check-design-system.ts <file key> [check name …]");
+const [fileLink] = process.argv.slice(2);
+if (!fileLink) {
+  console.error("Usage: bun scripts/check-design-system.ts <file link> [check name …]");
   process.exit(1);
 }
 const client = await connect(SERVER);
 try {
-  assert.match(await call(client, "join_channel", { channel: fileKey }), /^Working on /);
+  assert.match(await call(client, "join_channel", { channel: fileLink }), /^Working on /);
   const checks: Array<(client: Client) => Promise<void>> = [
     checkScreens,
     checkComponentListing,
@@ -400,7 +400,7 @@ try {
     checkInstructions,
     checkKitsLookup,
   ];
-  // Names after the file key run only those checks.
+  // Names after the link run only those checks.
   const only = process.argv.slice(3);
   for (const check of checks.filter((each) => only.length === 0 || only.includes(each.name))) {
     await check(client);

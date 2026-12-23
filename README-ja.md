@@ -45,10 +45,14 @@ claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
 
 ### Figma
 
-プラグインはこのリポジトリに含まれています。クローン（`git clone https://github.com/mishafyi/OpenFigma-MCP.git`）するか、GitHub の **Code → Download ZIP** からダウンロードしてください。
+```bash
+npx -y @mishafyi/openfigma-mcp plugin
+```
 
-1. Figma デスクトップアプリで **Plugins → Development → Import plugin from manifest…** を開き、リポジトリ内の `src/plugin/manifest.json` を選択します。
-2. ファイルを開き、**Plugins → Development → OpenFigma MCP** を実行します。ウィンドウには接続中のセッション一覧が表示されます。
+プラグインがホームフォルダの `OpenFigma plugin` に保存されます。もう一度実行すると更新されます。
+
+1. Figma デスクトップアプリでファイルを開き、**Plugins → Development → Import plugin from manifest…** から、そのフォルダの `manifest.json` を選択します。
+2. **Plugins → Development → OpenFigma MCP** を実行します。ウィンドウには接続中のセッション一覧が表示されます。
 
 Figma のプラグインは手動で実行したときにのみ起動します。ファイルを再度開いた場合は、プラグインをもう一度実行してください。
 
@@ -60,10 +64,10 @@ Figma のプラグインは手動で実行したときにのみ起動します�
 ### エージェントに指示する
 
 ```text
-Join Figma file <file key> and list the components on its Buttons page.
+List the components on the Buttons page of https://www.figma.com/design/…
 ```
 
-ファイルキーとは、ファイルの URL の `/design/` の後ろにある ID です。
+プラグインを実行しているファイルのリンクを貼り付けてください。ファイル名でも指定できます。
 
 ## 🆕 What's New
 
@@ -71,7 +75,7 @@ OpenFigma MCP は Talk to Figma MCP の全 44 ツールを引き継ぎつつ、�
 
 ### 🔌 リレー不要、ファイルごとのセッション
 
-Talk to Figma MCP では、WebSocket リレーを手動で起動（`bun socket`）し、プラグインからセッションへチャンネル名をコピーする必要がありました。OpenFigma では、各 MCP サーバー自身が 3155 から 3164 までの最初の空きポートでプラグインからの接続を待ち受け、プラグインが自動的にすべてのセッションへ接続します。セッションは `join_channel` とファイルキーを使って対象ファイルを選択します。コマンドはそのファイルにのみ送信され、応答もそのセッションにのみ返されるため、複数のセッションで複数のファイルを同時に操作できます。
+Talk to Figma MCP では、WebSocket リレーを手動で起動（`bun socket`）し、プラグインからセッションへチャンネル名をコピーする必要がありました。OpenFigma では、各 MCP サーバー自身が 3155 から 3164 までの最初の空きポートでプラグインからの接続を待ち受け、プラグインが自動的にすべてのセッションへ接続します。セッションは `join_channel` とファイルのリンクを使って対象ファイルを選択します。コマンドはそのファイルにのみ送信され、応答もそのセッションにのみ返されるため、複数のセッションで複数のファイルを同時に操作できます。
 
 後から起動したセッションは、すでに接続済みのサーバー（稼働中のサーバーポート一覧を保持）を通じて検出されるため、プラグインが空のポートへ接続を試み続けることがなく、Figma のコンソールに失敗ログが出力されません。
 
@@ -361,7 +365,7 @@ Zed の `settings.json` に追加します：
 
 | ツール | 機能 |
 |------|--------------|
-| `join_channel` | ファイルキーによって作業対象のファイルを選択し、そのプラグインが接続するまで最大 10 秒間待機します |
+| `join_channel` | ファイルのリンクまたは名前によって作業対象のファイルを選択し、そのプラグインが接続するまで最大 10 秒間待機します |
 
 ### 💡 プロンプト
 
@@ -384,10 +388,11 @@ Agent session ←(stdio)→ MCP server, first free port from 3155–3164 ←(Web
 OpenFigma-MCP/
 ├── src/
 │   ├── server/server.ts            # MCP server: tools, prompts and the plugin connections
-│   └── plugin/                     # Figma plugin, run as is (not bundled)
-│       ├── manifest.json           # The ports it may reach, one by one
-│       ├── code.js                 # Runs the commands in the file
-│       └── ui.html                 # Connects to the sessions and passes commands and answers
+│   ├── plugin/                     # Figma plugin
+│   │   ├── manifest.json           # The ports it may reach, one by one
+│   │   ├── code.js                 # Runs the commands in the file
+│   │   └── ui.html                 # The plugin's window, built from plugin-ui/
+│   └── plugin-ui/                  # The window: connects to the sessions and passes commands and answers
 ├── kits/                           # A guide per design-system kit
 └── scripts/
     ├── check-sessions.ts           # Two servers side by side against a fake plugin
@@ -403,7 +408,7 @@ OpenFigma-MCP/
 
 ### 📊 利用状況アナリティクス
 
-プラグインは Measurement Protocol を介して、プロジェクトの Google Analytics 4 プロパティに匿名の利用状況イベントを送信します：起動時の `plugin_open`、セッション接続時の `channel_join`、およびコマンドごとの `command_executed`（コマンド名、成否、所要時間、エラーメッセージを含む）。ファイルのコンテンツは一切送信されません。Measurement ID と API シークレットは `src/plugin/ui.html` のアナリティクスブロックの先頭にあります。このシークレットはイベントの送信のみを許可するもので、プロパティの読み取りや変更はできません。
+プラグインは Measurement Protocol を介して、プロジェクトの Google Analytics 4 プロパティに匿名の利用状況イベントを送信します：起動時の `plugin_open`、セッション接続時の `channel_join`、およびコマンドごとの `command_executed`（コマンド名、成否、所要時間、エラーメッセージを含む）。ファイルのコンテンツは一切送信されません。Measurement ID と API シークレットは `src/plugin-ui/analytics.ts` の先頭にあります。このシークレットはイベントの送信のみを許可するもので、プロパティの読み取りや変更はできません。
 
 MCP サーバーも同じプロパティに独自のイベントを送ります。起動時の `server_start` と、呼び出しごとの `tool_call` です。`tool_call` にはツール名、成功したかどうか、かかった時間、回答のサイズ、例外で失敗した場合はエラーのクラス（メッセージは送りません）が入ります。各イベントには、サーバーのバージョン、MCP クライアントの名前とバージョン、OS、CPU アーキテクチャ、Node.js のバージョンが付きます。`~/.config/openfigma-mcp/install-id`（`$XDG_CONFIG_HOME` があればその下）に保存するランダムなインストール ID で、繰り返し使うインストールを見分けます。呼び出しの引数と回答は送らず、Google Analytics は IP アドレスを記録しません。サーバーのイベントを止めるには、サーバーの環境（MCP 設定の `env`）で `DO_NOT_TRACK=1` か `OPENFIGMA_MCP_TELEMETRY=0` を設定してください。Google によるデータの使い方: [google.com/policies/privacy/partners](https://www.google.com/policies/privacy/partners/)
 
@@ -413,19 +418,20 @@ MCP サーバーも同じプロパティに独自のイベントを送ります�
 git clone https://github.com/mishafyi/OpenFigma-MCP.git
 cd OpenFigma-MCP
 bun install
-bunx tsc --noEmit                                         # types
+bunx tsc --noEmit && bunx tsc -p src/plugin-ui            # types
 bun run build                                             # tsup into dist/, what npm ships
+bun run build:plugin                                      # the plugin's window, src/plugin/ui.html
 
 # Run your clone in Claude Code in place of the npm package
 claude mcp add OpenFigma-MCP -- bun "$PWD/src/server/server.ts"
 
 bun scripts/check-sessions.ts                             # two sessions against a fake plugin
-bun scripts/check-design-system.ts <file key> [check …]   # the design-system tools in a real file
+bun scripts/check-design-system.ts <file link> [check …]   # the design-system tools in a real file
 ```
 
 `check-design-system.ts` を実行するには、Apple の iOS and iPadOS 27 キットのコピー内でプラグインが動作している必要があります。作業用フレーム内で処理を行い、変更したリンクはすべて元に戻します。
 
-Figma は `src/plugin/code.js` と `ui.html` をそのまま実行し、実行中にどちらかが保存されるとプラグインをリロードします。サーバーを変更した後は、MCP クライアント側で再接続してください（Claude Code の場合は `/mcp`）。
+Figma は `src/plugin/code.js` をそのまま、`ui.html` は `bun run build:plugin` が `src/plugin-ui/` からビルドしたものを実行し、実行中にどちらかが保存されるとプラグインをリロードします。サーバーを変更した後は、MCP クライアント側で再接続してください（Claude Code の場合は `/mcp`）。
 
 ## 🙏 Credits
 

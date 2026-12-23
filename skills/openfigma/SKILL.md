@@ -18,12 +18,13 @@ claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
 ```
 
 Other clients take the same command in their MCP settings: `"command": "npx", "args": ["-y",
-"@mishafyi/openfigma-mcp"]`. The plugin comes from https://github.com/mishafyi/OpenFigma-MCP: in the Figma desktop
-app, **Plugins → Development → Import plugin from manifest…**, then `src/plugin/manifest.json` from a clone or ZIP of it.
+"@mishafyi/openfigma-mcp"]`. `npx -y @mishafyi/openfigma-mcp plugin` saves the Figma plugin in the user's
+home folder: in the Figma desktop app, **Plugins → Development → Import plugin from manifest…**, then
+`OpenFigma plugin/manifest.json`.
 
 ## Use
 
-- Run the plugin in the file, then call `join_channel` with the file key, the ID after `/design/` in the file's URL.
+- Run the plugin in the file, then call `join_channel` with the file's link or its name.
 - Read before editing: `get_document_info`, then `get_selection` or `read_my_design`, then `get_node_info` for what a
   layer is made of.
 - A design-system element's documentation link is `component.link` in node info: read that page before writing the

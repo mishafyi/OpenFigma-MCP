@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OpenFigma MCP</title>
+    <style>
+      /* Colors and sizes are Figma's and @create-figma-plugin/ui's variables; the controls bring their own styles. */
+      #root {
+        display: flow-root;
+      }
+      .line {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .session {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+        height: var(--space-24);
+      }
+      .session .line {
+        flex: 1;
+      }
+      /* The library's tabs show no keyboard focus */
+      input:focus-visible ~ div {
+        outline: var(--border-width-1) solid var(--figma-color-border-selected);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./ui.tsx"></script>
+  </body>
+</html>

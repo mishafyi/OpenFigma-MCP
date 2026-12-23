@@ -9,7 +9,6 @@
     "figjam"
   ],
   "permissions": [],
-  "enablePrivatePluginApi": true,
   "networkAccess": {
     "allowedDomains": [
       "ws://localhost:3155",

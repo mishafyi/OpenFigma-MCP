@@ -16,11 +16,13 @@ Agent session ←(stdio)→ MCP server on a port from 3155–3164 ←(WebSocket)
 ```bash
 bun install                      # Install dependencies
 bun run build                    # Build MCP server (tsup → dist/)
+bun run build:plugin             # Build the plugin's window (src/plugin-ui/ → src/plugin/ui.html)
 bun run dev                      # Build in watch mode
 bun run start                    # Run built MCP server
-bun test                         # The usage events (src/server/telemetry.test.ts)
+bun test                         # Server, plugin folder, usage events, and the plugin window against a real server
+bunx tsc --noEmit && bunx tsc -p src/plugin-ui  # Check the types
 bun scripts/check-sessions.ts    # Check two servers side by side against a fake plugin
-bun scripts/check-design-system.ts <file key> [check name …]  # Check the design-system tools on a real kit file
+bun scripts/check-design-system.ts <file link> [check name …]  # Check the design-system tools on a real kit file
 ```
 
 `check-design-system.ts` needs the plugin running in a copy of Apple's iOS and iPadOS 27 kit; it works in a scratch frame
@@ -31,21 +33,25 @@ and puts back every link it changes. There is no other test suite besides `bun t
 ### MCP Server (`src/server/server.ts`)
 Implements MCP via `@modelcontextprotocol/sdk`: 60+ tools and several prompts, over stdio to its agent. On start it
 listens on the first free port in `PORTS` (3155–3164), so each agent session has its own server and port. Plugins
-connect and announce their file; `join_channel` picks the file by key, and each command goes to that file's plugin with
-a UUID, tracked in `pendingRequests` until the plugin answers on the same connection.
+connect and announce their file; `join_channel` picks the file by its name, taken from its link, and each command goes
+to that file's plugin with a UUID, tracked in `pendingRequests` until the plugin answers on the same connection.
 ### Figma Plugin (`src/plugin/`)
-Runs inside Figma. `code.js` is the plugin main thread, handling the commands through a dispatcher. `ui.html` connects to
-every port in the range that answers, sends the file key (`figma.fileKey`, which needs `enablePrivatePluginApi` in the
-manifest), and returns each command's progress, result or error on the connection it came from. To find servers that
-start later, it asks a connected server every 2 s which ports have servers (`list_servers`) and tries the ports itself
-only while no connected server can answer: Chrome logs each refused WebSocket in Figma's console, and no code can hide
-that line. `manifest.json` lists the same ports one by one: Figma has no wildcard for ports. The plugin is **not
-built/bundled**: `code.js` is the runtime artifact. Saving `code.js` or `ui.html` while the plugin runs makes Figma
-reload it, and it reconnects by itself. `ui.html` also sends anonymous usage events to the project's GA4 property over
-the Measurement Protocol (`plugin_open`, `channel_join`, `command_executed`), with the client ID `code.js` keeps in
-`figma.clientStorage`. The server sends its own to the same stream (`src/server/telemetry.ts`: `server_start`, and
-`tool_call` for every tool, through the `tool` wrapper in `server.ts`), off with `DO_NOT_TRACK=1` or
-`OPENFIGMA_MCP_TELEMETRY=0`.
+Runs inside Figma. `code.js` is the plugin main thread, handling the commands through a dispatcher. `ui.html` connects
+to every port in the range that answers, sends the file's name (`figma.fileKey` is for private plugins; Figma's
+Community doesn't take plugins that expose an MCP server, by its [review
+guidelines](https://help.figma.com/hc/en-us/articles/360039958914)), and returns each command's progress, result or
+error on the connection it came from. To find servers that start later, it asks a connected server every 2 s which ports
+have servers (`list_servers`) and tries the ports itself only while no connected server can answer: Chrome logs each
+refused WebSocket in Figma's console, and no code can hide that line. `manifest.json` lists the same ports one by one:
+Figma has no wildcard for ports. `code.js` is **not built**: Figma runs it as it is. The window, `ui.html`, is **built**
+from `src/plugin-ui/`, and both are committed: change the source, then `bun run build:plugin` (a test fails on a stale
+window). It is drawn with `@create-figma-plugin/ui`, Preact components in Figma's own style, on the color variables of
+`themeColors`, so it follows Figma's light, dark and FigJam themes: take a part from the library before writing one.
+Saving `code.js` or `ui.html` while the plugin runs makes Figma reload it, and it reconnects by itself. `ui.html` also sends
+anonymous usage events to the project's GA4 property over the Measurement Protocol (`plugin_open`, `channel_join`,
+`command_executed`), with the client ID `code.js` keeps in `figma.clientStorage`. The server sends its own to the same
+stream (`src/server/telemetry.ts`: `server_start`, and `tool_call` for every tool, through the `tool` wrapper in
+`server.ts`), off with `DO_NOT_TRACK=1` or `OPENFIGMA_MCP_TELEMETRY=0`.
 
 ### Kit guides (`kits/`)
 One Markdown guide per design-system kit; platform knowledge lives there and in the kit files' documentation links,
@@ -55,7 +61,7 @@ start without it (`KitsFolderMissingError`), and names it in its MCP instruction
 ### Protocol
 - Server → plugin: `{type: "hello", server: "openfigma", name, listsServers: true}` on connect, then
   `{type: "command", id, command, params}`, and `{type: "servers", ports}` in answer to `list_servers`
-- Plugin → server: `{type: "file", fileKey, fileName}` after the hello, then `{type: "progress" | "result" | "error", id, …}`,
+- Plugin → server: `{type: "file", fileName}` after the hello, then `{type: "progress" | "result" | "error", id, …}`,
   and `{type: "list_servers"}`
 
 ## Key Patterns
@@ -74,11 +80,11 @@ start without it (`KitsFolderMissingError`), and names it in its MCP instruction
 2. `claude mcp add OpenFigma-MCP -- bun <repo>/src/server/server.ts` (`.mcp.json` does the same for a session started
    in this repo). Server names allow only letters, numbers, hyphens and underscores.
 3. In Figma: Plugins → Development → Import plugin from manifest… → `src/plugin/manifest.json`
-4. Run the plugin in a file, then `join_channel` with the file's key
+4. Run the plugin in a file, then `join_channel` with the file's link
 
 ## Agent Notes
 
-- Call `join_channel` with the file key, the ID after `/design/` in the file's URL, before any Figma command
+- Call `join_channel` with the file's link or name before any Figma command
 - Call `get_document_info` first to understand the design structure
 - Use `read_my_design` or `get_selection` before making modifications
 - Node info gives an instance's component as `component`, with its documentation link in `component.link`: to read the guideline page of a design-system element, fetch that link with the docs tool for its site
