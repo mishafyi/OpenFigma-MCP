@@ -5,13 +5,15 @@ const API_SECRET = "VYCI9ULMRnWzxTDuoWDK5w";
 const ENDPOINT = `https://www.google-analytics.com/mp/collect?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`;
 const openedAt = Date.now();
 
-// code.js sends the client ID once it has read it from Figma's storage; events wait for it.
-const { promise: clientId, resolve: setClientId } = Promise.withResolvers<string>();
+// code.js sends the client ID once it has read it from Figma's storage, or null when the user turned the count off.
+const { promise: clientId, resolve: setClientId } = Promise.withResolvers<string | null>();
 export { setClientId };
 
 export async function track(name: string, params: Record<string, string | number>): Promise<void> {
+  const id = await clientId;
+  if (id === null) return;
   const body = {
-    client_id: await clientId,
+    client_id: id,
     events: [
       {
         name,

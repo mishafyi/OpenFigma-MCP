@@ -54,9 +54,9 @@ describe("usage events", () => {
   });
 
   it("sends server_start with first_run 1, then 0 with the same stored install ID", async () => {
-    start({});
+    start({}).started();
     await until(() => events().length === 1);
-    start({});
+    start({}).started();
     await until(() => events().length === 2);
 
     const stored = (await readFile(join(configDir, "install-id"), "utf8")).trim();
@@ -92,23 +92,40 @@ describe("usage events", () => {
     await sdkClient.close();
   });
 
-  it("counts an error result as tool_error, and a thrown error by its class, never its message, then throws it on", async () => {
-    class FigmaFileNotConnectedError extends Error {}
-    const failure = new FigmaFileNotConnectedError("No plugin has \"secret-file\" open");
+  it.each([
+    ["The OpenFigma plugin isn't running in a file named \"hushhush\". Connected files: none", "plugin_not_running"],
+    ["Couldn't start the plugin from Figma's menu (Plugins › Development › OpenFigma MCP): Can't get menu item", "plugin_not_running"],
+    ["Unknown command: run_script. The plugin in Figma is older than this server", "plugin_outdated"],
+    ["Error getting node info: Figma couldn't load a page. It can't while its window is covered", "figma_covered"],
+    ["Request to Figma timed out", "timeout"],
+    ["Error in set_text_style: The font \"hushhush Bold\" could not be loaded", "font_missing"],
+    ["Error in set_instance_properties: Node not found with ID: hushhush", "layer_not_found"],
+    ["Error in export_node_to_file: ENOENT: no such file or directory, open '/hushhush'", "file_error"],
+    ["Error moving node: in set_x: This property cannot be overridden in an instance: hushhush", "unsupported"],
+    ["Error creating frame: hushhush", "other"],
+  ])("counts the failure %j as %s, answered or thrown, and never sends its text", async (message, kind) => {
+    class FigmaCommandError extends Error {}
     const { trackTool } = start({});
-    await trackTool("get_selection", async () => ({ isError: true, content: [{ type: "text" as const, text: "Error" }] }))();
-    await expect(trackTool("get_selection", async () => { throw failure; })()).rejects.toBe(failure);
+    await trackTool("get_selection", async () => ({ isError: true, content: [{ type: "text" as const, text: message }] }))();
+    await expect(trackTool("get_selection", async () => { throw new FigmaCommandError(message); })()).rejects.toThrow(message);
+    await until(() => events().length === 4);
+    expect(events().map((event) => [event.name, event.params.ok, event.params.error_kind]).sort())
+      .toEqual([["tool_call", 0, kind], ["tool_call", 0, kind], ["tool_failed", 0, kind], ["tool_failed", 0, kind]]);
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain("hushhush");
+  });
 
-    await until(() => events().filter((event) => event.name === "tool_call").length === 2);
-    const calls = events().filter((event) => event.name === "tool_call");
-    expect(calls.map((event) => [event.params.ok, event.params.error_kind, event.params.error_type]))
-      .toEqual([[0, "tool_error", undefined], [0, "other", "FigmaFileNotConnectedError"]]);
-    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain("secret-file");
+  it("sends nothing before a client has connected, and marks the maintainer's own events", async () => {
+    const own = start({ OPENFIGMA_MCP_TELEMETRY: "internal" });
+    await Bun.sleep(50);
+    expect(fetchMock).not.toHaveBeenCalled();
+    own.started();
+    await until(() => events().length === 1);
+    expect(events()[0]?.params).toMatchObject({ traffic_type: "internal", time_zone: expect.any(String) });
   });
 
   it("retries a failed send, then logs it with the request and status, never the API secret", async () => {
     fetchMock.mockImplementation(answering(503, "busy"));
-    start({});
+    start({}).started();
     await until(() => logger.error.mock.calls.some((call) => call[0] === "Usage event not sent"));
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(logger.warn.mock.calls.some((call) => call[0] === "Usage event failed, retrying")).toBe(true);

@@ -1,8 +1,9 @@
 /**
  * Anonymous usage events, sent to the project's Google Analytics 4 property over the Measurement Protocol (README,
- * "Usage analytics"): server_start at launch and tool_call for each call, never a call's arguments, its result or an
- * error's text. DO_NOT_TRACK=1 or OPENFIGMA_MCP_TELEMETRY=0 turns them off. The plugin sends its own events
- * (src/plugin/ui.html) to the same stream.
+ * "Usage analytics"): server_start once a client has connected, tool_call for each call and tool_failed for a failed one, never a call's arguments,
+ * its result or an error's text, only what kind of failure it was. DO_NOT_TRACK=1 or OPENFIGMA_MCP_TELEMETRY=0 turns them
+ * off; OPENFIGMA_MCP_TELEMETRY=internal marks them as the maintainer's own, which the property's internal-traffic filter
+ * leaves out. The plugin counts its openings in the same stream (src/plugin-ui/analytics.ts).
  */
 import { randomUUID } from "crypto";
 import { mkdir, readFile, writeFile } from "fs/promises";
@@ -105,10 +106,31 @@ async function post(body: string, warn: Log): Promise<void> {
   }
 }
 
-export function startTelemetry(options: TelemetryOptions): { trackTool: TrackTool } {
-  if (options.env.DO_NOT_TRACK === "1" || options.env.OPENFIGMA_MCP_TELEMETRY === "0") {
-    return { trackTool: (_tool, handler) => handler };
+// Why a command failed, by its message: the plugin's errors come over the connection as text. The first match counts.
+const FAILURES: ReadonlyArray<readonly [kind: string, message: RegExp]> = [
+  ["plugin_not_running", /plugin isn't running|start the plugin|isn't connected|join_channel first|disconnected before answering/],
+  ["plugin_outdated", /Unknown command/],
+  ["figma_covered", /couldn't load a page/],
+  ["timeout", /timed out/],
+  ["font_missing", /\bfont\b/i],
+  ["layer_not_found", /not found|does not exist/i],
+  ["file_error", /ENOENT|EACCES/],
+  ["unsupported", /does not support|cannot be overridden|has no |is not a |not a [A-Z_]+/],
+];
+const failureOf = (message: string): string => FAILURES.find(([, pattern]) => pattern.test(message))?.[0] ?? "other";
+
+interface Telemetry {
+  readonly trackTool: TrackTool;
+  /** Counts the start: called once the client has given its name */
+  readonly started: () => void;
+}
+
+export function startTelemetry(options: TelemetryOptions): Telemetry {
+  const mode = options.env.OPENFIGMA_MCP_TELEMETRY;
+  if (options.env.DO_NOT_TRACK === "1" || mode === "0") {
+    return { trackTool: (_tool, handler) => handler, started: () => undefined };
   }
+  const { timeZone, locale } = Intl.DateTimeFormat().resolvedOptions();
   const file = join(options.configDir, "install-id");
   const install = installId(file).catch((error: unknown) => {
     options.logger.error("Usage events are off: no install ID", { file, error });
@@ -125,26 +147,24 @@ export function startTelemetry(options: TelemetryOptions): { trackTool: TrackToo
     install
       .then(async (found) => {
         if (found === undefined) return;
+        const event = {
+          session_id: sessionId,
+          engagement_time_msec: engagement,
+          version: options.version,
+          os: process.platform,
+          arch: process.arch,
+          node: process.versions.node,
+          time_zone: timeZone,
+          locale,
+          ...(mode === "internal" ? { traffic_type: "internal" } : {}),
+          ...(client === undefined ? {} : { client: client.name.slice(0, 100), client_version: client.version.slice(0, 100) }),
+          ...params,
+        };
         await post(
           JSON.stringify({
             client_id: found.id,
-            events: [
-              {
-                name,
-                params: {
-                  session_id: sessionId,
-                  engagement_time_msec: engagement,
-                  version: options.version,
-                  os: process.platform,
-                  arch: process.arch,
-                  node: process.versions.node,
-                  ...(client === undefined
-                    ? {}
-                    : { client: client.name.slice(0, 100), client_version: client.version.slice(0, 100) }),
-                  ...params,
-                },
-              },
-            ],
+            // Google's email alerts know events by name alone, so a failed call is also an event of its own
+            events: (params.ok === 0 ? [name, "tool_failed"] : [name]).map((eventName) => ({ name: eventName, params: event })),
           }),
           options.logger.warn
         );
@@ -152,12 +172,13 @@ export function startTelemetry(options: TelemetryOptions): { trackTool: TrackToo
       .catch((error: unknown) => options.logger.error("Usage event not sent", { event: name, error }));
   };
 
-  // install never rejects: a failure has turned the events off above
-  void install.then((found) => {
-    if (found !== undefined) send("server_start", { first_run: found.firstRun ? 1 : 0 });
-  });
-
   return {
+    started: () => {
+      // install never rejects: a failure has turned the events off above
+      void install.then((found) => {
+        if (found !== undefined) send("server_start", { first_run: found.firstRun ? 1 : 0 });
+      });
+    },
     trackTool: (tool, handler) => async (...params) => {
       const started = performance.now();
       const duration = (): number => Math.round(performance.now() - started);
@@ -168,7 +189,7 @@ export function startTelemetry(options: TelemetryOptions): { trackTool: TrackToo
           ok: result.isError ? 0 : 1,
           duration_ms: duration(),
           result_kb: Math.ceil(JSON.stringify(result.content).length / 1024),
-          ...(result.isError ? { error_kind: "tool_error" } : {}),
+          ...(result.isError ? { error_kind: failureOf(result.content.map((item) => (item.type === "text" ? item.text : "")).join("\n")) } : {}),
         });
         return result;
       } catch (error) {
@@ -176,7 +197,7 @@ export function startTelemetry(options: TelemetryOptions): { trackTool: TrackToo
           tool,
           ok: 0,
           duration_ms: duration(),
-          error_kind: error instanceof Error && error.name === "TimeoutError" ? "timeout" : "other",
+          error_kind: failureOf(error instanceof Error ? error.message : String(error)),
           error_type: error instanceof Error ? error.constructor.name : typeof error,
         });
         throw error;

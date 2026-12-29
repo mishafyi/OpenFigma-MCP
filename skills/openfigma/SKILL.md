@@ -24,10 +24,14 @@ home folder: in the Figma desktop app, **Plugins → Development → Import plug
 
 ## Use
 
-- Run the plugin in the file, then call `join_channel` with the file's link or its name.
+- Run the plugin in the file, then call `join_channel` with the file's link or its name. On a Mac, `open_file` with the
+  link opens the file and starts the plugin itself.
 - Read before editing: `get_document_info`, then `get_selection` or `read_my_design`, then `get_node_info` for what a
   layer is made of.
 - A design-system element's documentation link is `component.link` in node info: read that page before writing the
   element's code. The server's instructions name a guide per design-system kit.
-- Prefer the batch tools (`set_multiple_text_contents`, `delete_multiple_nodes`, `set_multiple_annotations`) to
-  repeated single calls.
+- Past a few layers, write one `run_script` in place of a call per layer: a whole screen, a board of local screenshots
+  with captions, or an outline of a page with only the fields you need.
+- An SF Symbol, on a Mac with Apple's SF fonts: `npx -y sf-symbols-svg --icons-list names.txt --output out --size 48
+  --weight regular` writes each name in the file as an SVG, for `create_svg` or `figma.createNodeFromSvg` in a script.
+  Apple allows them only in designs for its own platforms.

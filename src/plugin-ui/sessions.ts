@@ -1,4 +1,4 @@
-import { setClientId, track } from "./analytics";
+import { setClientId } from "./analytics";
 
 // Each OpenFigma MCP server (one per Claude Code session or script) listens on its own port in this range. The plugin
 // connects to every one that answers and tells it which file it runs in; manifest.json lists the same ports.
@@ -13,8 +13,6 @@ interface Progress {
 interface Command {
   port: number;
   socket: WebSocket;
-  name: string;
-  startedAt: number;
   progress: Progress | null;
 }
 
@@ -29,7 +27,7 @@ type FigmaMessage =
   | { type: "command-result"; id: string; result: unknown }
   | { type: "command-error"; id: string; error: string }
   | ({ type: "command_progress"; commandId: string } & Progress)
-  | { type: "analytics-client-id"; clientId: string };
+  | { type: "analytics"; clientId: string | null };
 
 export interface Session {
   port: number;
@@ -41,12 +39,15 @@ export interface Session {
 export interface Connection {
   fileName: string;
   paused: boolean;
+  /** Whether this window counts its opening; null until code.js has said */
+  counting: boolean | null;
   sessions: Session[];
   activity: string | null;
 }
 
 let fileName = "";
 let paused = false;
+let counting: boolean | null = null;
 let retryTimer: ReturnType<typeof setTimeout> | null = null; // the next pass over every port
 let changed: (connection: Connection) => void = () => undefined;
 const sockets = new Map<number, WebSocket>(); // port → connection, while connecting or connected
@@ -59,6 +60,7 @@ function connection(): Connection {
   return {
     fileName,
     paused,
+    counting,
     sessions: [...names]
       .sort(([a], [b]) => a - b)
       .map(([port, name]) => {
@@ -103,10 +105,9 @@ function receiveFromServer(port: number, socket: WebSocket, text: string): void 
     if (message.listsServers) listingPorts.add(port);
     // Servers before 0.7 look the file up by fileKey, so they find it by its name too.
     socket.send(JSON.stringify({ type: "file", fileName, fileKey: fileName }));
-    void track("channel_join", { port });
     update();
   } else if (message.type === "command") {
-    commands.set(message.id, { port, socket, name: message.command, startedAt: Date.now(), progress: null });
+    commands.set(message.id, { port, socket, progress: null });
     sendToFigma({ type: "execute-command", id: message.id, command: message.command, params: message.params });
     update();
   } else if (message.type === "servers") {
@@ -155,6 +156,13 @@ setInterval(() => {
   if (!paused && port !== undefined) sockets.get(port)?.send(JSON.stringify({ type: "list_servers" }));
 }, RETRY_MS);
 
+/** Turns the count of this plugin's openings on or off, from the next opening on */
+export function countOpenings(on: boolean): void {
+  counting = on;
+  sendToFigma({ type: "count-openings", on });
+  update();
+}
+
 /** Sends a command's progress, result or error back to the session that sent the command. */
 function reply(id: string, message: Record<string, unknown>): void {
   const socket = commands.get(id)?.socket;
@@ -165,15 +173,8 @@ function reply(id: string, message: Record<string, unknown>): void {
   socket.send(JSON.stringify({ id, ...message }));
 }
 
-function finish(id: string, outcome: Record<string, string | number>): void {
-  const command = commands.get(id);
-  if (!command) return;
+function finish(id: string): void {
   commands.delete(id);
-  void track("command_executed", {
-    command_name: command.name,
-    duration_ms: Date.now() - command.startedAt,
-    ...outcome,
-  });
   update();
 }
 
@@ -188,11 +189,11 @@ export function receiveFromFigma(message: FigmaMessage): void {
       break;
     case "command-result":
       reply(message.id, { type: "result", result: message.result });
-      finish(message.id, { success: 1 });
+      finish(message.id);
       break;
     case "command-error":
       reply(message.id, { type: "error", error: message.error });
-      finish(message.id, { success: 0, error_message: message.error.slice(0, 100) });
+      finish(message.id);
       break;
     case "command_progress": {
       reply(message.commandId, { type: "progress", data: message });
@@ -201,8 +202,10 @@ export function receiveFromFigma(message: FigmaMessage): void {
       update();
       break;
     }
-    case "analytics-client-id":
+    case "analytics":
       setClientId(message.clientId);
+      counting = message.clientId !== null;
+      update();
       break;
   }
 }

@@ -31,11 +31,13 @@ test("a session's commands reach Figma through the window, until it is paused", 
     WebSocket: new Proxy(RealWebSocket, {
       construct: (target, [url]: [string]) => new target(url.endsWith(`:${port}`) ? url : "ws://localhost:1"),
     }),
-    // Stands in for code.js: answers a command with its own name, later, as messages between windows arrive
+    // Stands in for a code.js without run_script: answers a command with its own name, later, as messages between windows arrive
     parent: {
       postMessage: ({ pluginMessage: { type, id, command } }: { pluginMessage: Record<string, string> }): void => {
         if (type === "execute-command")
-          setTimeout(() => receiveFromFigma({ type: "command-result", id, result: { ran: command } }), 0);
+          setTimeout(() => receiveFromFigma(command === "run_script"
+            ? { type: "command-error", id, error: "Unknown command: run_script" }
+            : { type: "command-result", id, result: { ran: command } }), 0);
       },
     },
   });
@@ -46,6 +48,7 @@ test("a session's commands reach Figma through the window, until it is paused", 
 
     expect(await call("join_channel", { channel: "My app" })).toContain("Working on My app");
     expect(await call("get_document_info", {})).toBe('{"ran":"get_document_info"}');
+    expect(await call("run_script", { code: "return 1" })).toContain("update it with `npx -y @mishafyi/openfigma-mcp plugin`");
     expect(seen.some(({ sessions }) => sessions[0]?.busy)).toBe(true);
     expect(seen.at(-1)).toMatchObject({ fileName: "My app", paused: false, sessions: [{ port: Number(port), busy: false }] });
 

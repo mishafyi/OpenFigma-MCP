@@ -10,12 +10,13 @@ import {
   Stack,
   Tabs,
   Text,
+  Toggle,
   VerticalSpace,
 } from "@create-figma-plugin/ui";
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { track } from "./analytics";
-import { pause, receiveFromFigma, resume, sendToFigma, watchConnection } from "./sessions";
+import { countOpenings, pause, receiveFromFigma, resume, sendToFigma, watchConnection } from "./sessions";
 import type { Connection, Session } from "./sessions";
 
 class WindowMarkupError extends Error {}
@@ -68,7 +69,7 @@ function ConnectionTab(connection: Connection): JSX.Element {
   );
 }
 
-function AboutTab(): JSX.Element {
+function AboutTab({ counting }: Connection): JSX.Element {
   return (
     <Container space="medium">
       <VerticalSpace space="medium" />
@@ -86,12 +87,9 @@ function AboutTab(): JSX.Element {
         <Text>1. Add the OpenFigma MCP server to Claude Code.</Text>
         <Text>2. Run this plugin in the file. It connects to every running session by itself.</Text>
         <Text>3. Give your agent this file’s link, or its name.</Text>
-        <Text>
-          <Muted>
-            Anonymous usage analytics (plugin opens, command names, success or error) go to Google Analytics to help
-            improve the plugin. No file content or personal data is collected.
-          </Muted>
-        </Text>
+        <Toggle value={counting === true} disabled={counting === null} onValueChange={countOpenings}>
+          <Text>Count my openings of this plugin anonymously in Google Analytics. Nothing else is sent.</Text>
+        </Toggle>
       </Stack>
       <VerticalSpace space="large" />
     </Container>
@@ -106,7 +104,7 @@ function PluginWindow(connection: Connection): JSX.Element {
       onValueChange={setTab}
       options={[
         { value: "Connection", children: <ConnectionTab {...connection} /> },
-        { value: "About", children: <AboutTab /> },
+        { value: "About", children: <AboutTab {...connection} /> },
       ]}
     />
   );

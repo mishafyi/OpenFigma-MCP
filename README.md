@@ -9,7 +9,7 @@
 **Building an app from a Figma design? Let your agent read the file itself, and edit it with you.**
 
 [![npm version](https://img.shields.io/npm/v/@mishafyi/openfigma-mcp?style=flat-square&color=cb3837)](https://www.npmjs.com/package/@mishafyi/openfigma-mcp)
-[![MCP tools](https://img.shields.io/badge/MCP-66_tools-5c4ee5?style=flat-square)](#️-available-tools)
+[![MCP tools](https://img.shields.io/badge/MCP-68_tools-5c4ee5?style=flat-square)](#️-available-tools)
 [![Node.js](https://img.shields.io/node/v/@mishafyi/openfigma-mcp?style=flat-square&logo=nodedotjs&logoColor=white&label=Node.js&color=339933)](https://nodejs.org/en/download)
 [![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-0d1117?style=flat-square)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.mishafyi/openfigma-mcp)
 [![skills.sh](https://skills.sh/b/mishafyi/openfigma-mcp?style=flat-square)](https://skills.sh/mishafyi/openfigma-mcp)
@@ -35,7 +35,7 @@ layers, components and their properties, styles and variables, text, auto layout
 exports as images.
 
 OpenFigma MCP is a fork of [Talk to Figma MCP](https://github.com/grab/cursor-talk-to-figma-mcp) by
-[sonnylazuardi](https://github.com/sonnylazuardi), with no relay to run, a session per file, 22 more tools and
+[sonnylazuardi](https://github.com/sonnylazuardi), with no relay to run, a session per file, 24 more tools and
 design-system guides.
 
 ## 🚀 Quick Start
@@ -60,7 +60,9 @@ This saves the plugin in `OpenFigma plugin` in your home folder. Run it again to
    `manifest.json` in that folder.
 2. Run **Plugins → Development → OpenFigma MCP**. Its window lists the sessions it's connected to.
 
-Figma starts a plugin only when someone runs it: run it again after reopening the file.
+Figma starts a plugin only when someone runs it: run it again after reopening the file. On a Mac your agent can do that
+itself with `open_file`, once macOS lets the app it runs in click Figma's menu (System Settings › Privacy & Security ›
+Accessibility).
 
 ### Cursor · VS Code
 
@@ -77,7 +79,7 @@ Paste the link of the file the plugin runs in; its name works too.
 
 ## 🆕 What's New
 
-OpenFigma MCP keeps all 44 tools of Talk to Figma MCP, changes how sessions reach Figma, adds 22 tools and
+OpenFigma MCP keeps all 44 tools of Talk to Figma MCP, changes how sessions reach Figma, adds 24 tools and
 design-system guides, and fixes commands that timed out, failed without saying so or left layers behind.
 
 ### 🔌 No relay, a session per file
@@ -103,7 +105,7 @@ plugin doesn't keep trying empty ports and Figma's console stays free of failed 
   in Apple's Human Interface Guidelines, which [Apple Docs 2.0 MCP](https://github.com/mishafyi/Apple-Docs-2.0-MCP)
   reads.
 
-### 🧰 22 more tools
+### 🧰 24 more tools
 
 | Area | Tools |
 |------|-------|
@@ -112,6 +114,8 @@ plugin doesn't keep trying empty ports and Figma's console stays free of failed 
 | Styling | `set_gradient_fill`, `set_effects` (Liquid Glass included), `set_node_properties`, `set_text_style`, `apply_style`, `bind_color_variable`, `get_variables` |
 | Components | `get_components_by_page`, `set_documentation_links`, `get_instance_properties`, `set_instance_properties`, `detach_instance`, `create_component_from_node` |
 | Export | `export_node_to_file` |
+| Whole screens | `run_script` |
+| Connection | `open_file` (macOS) |
 
 ### 🛠️ Fixes
 
@@ -232,6 +236,20 @@ Add to your Zed `settings.json`:
 ```
 
 [📖 Zed MCP docs](https://zed.dev/docs/ai/mcp)
+
+</details>
+
+<details>
+<summary><strong>⌨️ Codex · OpenCode · Amp · Cline · Pi · Antigravity</strong></summary>
+
+```bash
+codex mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
+opencode mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
+amp mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
+cline mcp add OpenFigma-MCP --yes -- npx -y @mishafyi/openfigma-mcp
+pi mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
+agy mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp        # Antigravity
+```
 
 </details>
 
@@ -384,11 +402,18 @@ Add to your Zed `settings.json`:
 | `export_node_as_image` | Exports a node (PNG, JPG, SVG or PDF) and returns the image in the conversation |
 | `export_node_to_file` | Exports a node or slice to a file on disk, keeping the image out of the conversation |
 
+### ⚡ Scripts
+
+| Tool | What it does |
+|------|--------------|
+| `run_script` | Runs a script with Figma's Plugin API in one call: draws a whole screen, lays out up to 50 local images, or reads just the fields it needs of many layers. What a script did before it failed stays |
+
 ### 🔌 Connection
 
 | Tool | What it does |
 |------|--------------|
 | `join_channel` | Chooses the file to work on, by its link or name, and waits up to 10 seconds for its plugin to connect |
+| `open_file` | macOS: opens the file in the Figma app, starts the plugin in it and works on it |
 
 ### 💡 Prompts
 
@@ -434,15 +459,16 @@ OpenFigma-MCP/
 
 ### 📊 Usage analytics
 
-The plugin sends anonymous usage events to the project's Google Analytics 4 property over the Measurement Protocol:
-`plugin_open`, `channel_join` when it connects to a session, and `command_executed` per command with its name, success,
-duration and error message. No file content is sent. The Measurement ID and API secret are at the top of
+The plugin counts its openings: one anonymous `plugin_open` event each, sent to the project's Google Analytics 4
+property over the Measurement Protocol, with nothing about the file or the work in it. A switch in its **About** tab turns
+the count off. The Measurement ID and API secret are at the top of
 `src/plugin-ui/analytics.ts`; the secret only lets its holder send events, not read or change the property.
 
-The MCP server sends its own events to the same property: `server_start` when it starts, and `tool_call` for each call,
-with the tool's name, whether it succeeded, how long it took, the answer's size and, for an error it throws, the error's
-class (never its message). Each event carries the server's version, the MCP client's name and version, the OS, the CPU
-architecture and the Node.js version. A random install ID, kept in `~/.config/openfigma-mcp/install-id` (under
+The MCP server sends its own events to the same property: `server_start` once a client has connected, and `tool_call` for
+each call, with the tool's name, whether it succeeded, how long it took, the answer's size and, for a failure, its kind,
+such as "font_missing" (never the message); a failed call is sent a second time as `tool_failed`. Each event carries the
+server's version, the MCP client's name and version, the OS, the CPU architecture, the Node.js version, and the system's
+time zone and language. A random install ID, kept in `~/.config/openfigma-mcp/install-id` (under
 `$XDG_CONFIG_HOME` when it's set), tells returning installs apart. A call's arguments and answers are never sent, and
 Google Analytics doesn't log IP addresses. To turn the server's events off, set `DO_NOT_TRACK=1` or
 `OPENFIGMA_MCP_TELEMETRY=0` in its environment (the `env` of its MCP config entry). How Google uses this data:

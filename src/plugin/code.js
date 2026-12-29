@@ -5,7 +5,11 @@
 // Helper function for progress updates
 // Figma throws some errors as plain strings, such as when it can't load a page or a font.
 function errorMessage(error) {
-  return error instanceof Error ? error.message : String(error);
+  const message = error instanceof Error ? error.message : String(error);
+  // Figma blames the network when it has to load a page while its window is covered or minimised
+  return message.includes("Unable to establish connection to Figma")
+    ? "Figma couldn't load a page. It can't while its window is covered or minimised: bring Figma to the front and try again. If it still fails, check the internet connection."
+    : message;
 }
 
 // Pauses until ui.html answers, letting Figma draw and pass messages on. Not a timer: in a hidden window Chromium runs
@@ -70,9 +74,14 @@ async function sendProgressUpdate(
 const UI_WIDTH = 280;
 figma.showUI(__html__, { width: UI_WIDTH, height: 165, themeColors: true });
 
-// Initialize anonymous analytics client_id (persisted via clientStorage)
+// The random ID the window counts its opening by, or null once the user has turned that off (the About tab)
+const COUNT_OFF = "countOpeningsOff";
 (async () => {
   try {
+    if (await figma.clientStorage.getAsync(COUNT_OFF)) {
+      figma.ui.postMessage({ type: "analytics", clientId: null });
+      return;
+    }
     let clientId = await figma.clientStorage.getAsync("analyticsClientId");
     if (!clientId) {
       clientId =
@@ -82,7 +91,7 @@ figma.showUI(__html__, { width: UI_WIDTH, height: 165, themeColors: true });
         Math.random().toString(36).slice(2, 10);
       await figma.clientStorage.setAsync("analyticsClientId", clientId);
     }
-    figma.ui.postMessage({ type: "analytics-client-id", clientId });
+    figma.ui.postMessage({ type: "analytics", clientId });
   } catch (e) {
     console.error("analytics init failed:", e);
   }
@@ -99,6 +108,9 @@ figma.ui.onmessage = async (msg) => {
     }
     case "resize":
       figma.ui.resize(UI_WIDTH, msg.height);
+      break;
+    case "count-openings":
+      await figma.clientStorage.setAsync(COUNT_OFF, !msg.on);
       break;
     case "notify":
       figma.notify(msg.message);
@@ -257,6 +269,8 @@ async function handleCommand(command, params) {
       return await setLayoutSizing(params);
     case "set_item_spacing":
       return await setItemSpacing(params);
+    case "run_script":
+      return await runScript(params);
     case "get_reactions":
       if (!params || !params.nodeIds || !Array.isArray(params.nodeIds)) {
         throw new Error("Missing or invalid nodeIds parameter");
@@ -1316,7 +1330,7 @@ async function setImageFill(params) {
     image = figma.createImage(bytes);
   } catch (error) {
     throw new Error(
-      `Figma rejected the image (supported: PNG/JPG/GIF/WEBP up to 4096x4096): ${errorMessage(error)}`
+      `Figma rejected the image (supported: PNG/JPG/GIF up to 4096x4096): ${errorMessage(error)}`
     );
   }
 
@@ -4010,90 +4024,27 @@ async function setAxisAlign(params) {
 }
 
 async function setLayoutSizing(params) {
-  const { nodeId, layoutSizingHorizontal, layoutSizingVertical } = params || {};
-
-  // Get the target node
-  const node = await figma.getNodeByIdAsync(nodeId);
-  if (!node) {
-    throw new Error(`Node with ID ${nodeId} not found`);
+  const node = await requireNode(params.nodeId);
+  // Figma has the rules of which layer takes which sizing, and says what it refuses
+  for (const axis of ["layoutSizingHorizontal", "layoutSizingVertical"]) {
+    if (params[axis] !== undefined) node[axis] = params[axis];
   }
-
-  // Check if node is a frame or component that supports layout sizing
-  if (
-    node.type !== "FRAME" &&
-    node.type !== "COMPONENT" &&
-    node.type !== "COMPONENT_SET" &&
-    node.type !== "INSTANCE"
-  ) {
-    throw new Error(`Node type ${node.type} does not support layout sizing`);
-  }
-
-  // Check if the node has auto-layout enabled
-  if (node.layoutMode === "NONE") {
-    throw new Error(
-      "Layout sizing can only be set on auto-layout frames (layoutMode must not be NONE)"
-    );
-  }
-
-  // Validate and set layoutSizingHorizontal if provided
-  if (layoutSizingHorizontal !== undefined) {
-    if (!["FIXED", "HUG", "FILL"].includes(layoutSizingHorizontal)) {
-      throw new Error(
-        "Invalid layoutSizingHorizontal value. Must be one of: FIXED, HUG, FILL"
-      );
-    }
-    // HUG is only valid on auto-layout frames and text nodes
-    if (
-      layoutSizingHorizontal === "HUG" &&
-      !["FRAME", "TEXT"].includes(node.type)
-    ) {
-      throw new Error(
-        "HUG sizing is only valid on auto-layout frames and text nodes"
-      );
-    }
-    // FILL is only valid on auto-layout children
-    if (
-      layoutSizingHorizontal === "FILL" &&
-      (!node.parent || node.parent.layoutMode === "NONE")
-    ) {
-      throw new Error("FILL sizing is only valid on auto-layout children");
-    }
-    node.layoutSizingHorizontal = layoutSizingHorizontal;
-  }
-
-  // Validate and set layoutSizingVertical if provided
-  if (layoutSizingVertical !== undefined) {
-    if (!["FIXED", "HUG", "FILL"].includes(layoutSizingVertical)) {
-      throw new Error(
-        "Invalid layoutSizingVertical value. Must be one of: FIXED, HUG, FILL"
-      );
-    }
-    // HUG is only valid on auto-layout frames and text nodes
-    if (
-      layoutSizingVertical === "HUG" &&
-      !["FRAME", "TEXT"].includes(node.type)
-    ) {
-      throw new Error(
-        "HUG sizing is only valid on auto-layout frames and text nodes"
-      );
-    }
-    // FILL is only valid on auto-layout children
-    if (
-      layoutSizingVertical === "FILL" &&
-      (!node.parent || node.parent.layoutMode === "NONE")
-    ) {
-      throw new Error("FILL sizing is only valid on auto-layout children");
-    }
-    node.layoutSizingVertical = layoutSizingVertical;
-  }
-
   return {
     id: node.id,
     name: node.name,
     layoutSizingHorizontal: node.layoutSizingHorizontal,
     layoutSizingVertical: node.layoutSizingVertical,
-    layoutMode: node.layoutMode,
   };
+}
+
+// Runs `code`, the body of an async function, with the Plugin API and the images the server read. What a failing script
+// did until then stays: figma.triggerUndo() also takes back the commands before it (tried 2026-12-28).
+// eval works in the main thread: https://developers.figma.com/docs/plugins/resource-links/
+async function runScript({ code, images }) {
+  const script = (0, eval)(`(async (figma, images) => {${code}\n})`);
+  const result = await script(figma, images.map(base64ToUint8Array));
+  // As JSON here, where a value that has none fails the command: the window would drop it, and the server wait for nothing
+  return JSON.parse(JSON.stringify(result) || "null");
 }
 
 async function setItemSpacing(params) {

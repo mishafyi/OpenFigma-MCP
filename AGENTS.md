@@ -48,10 +48,11 @@ from `src/plugin-ui/`, and both are committed: change the source, then `bun run 
 window). It is drawn with `@create-figma-plugin/ui`, Preact components in Figma's own style, on the color variables of
 `themeColors`, so it follows Figma's light, dark and FigJam themes: take a part from the library before writing one.
 Saving `code.js` or `ui.html` while the plugin runs makes Figma reload it, and it reconnects by itself. `ui.html` also sends
-anonymous usage events to the project's GA4 property over the Measurement Protocol (`plugin_open`, `channel_join`,
-`command_executed`), with the client ID `code.js` keeps in `figma.clientStorage`. The server sends its own to the same
-stream (`src/server/telemetry.ts`: `server_start`, and `tool_call` for every tool, through the `tool` wrapper in
-`server.ts`), off with `DO_NOT_TRACK=1` or `OPENFIGMA_MCP_TELEMETRY=0`.
+one anonymous `plugin_open` to the project's GA4 property over the Measurement Protocol, with the client ID `code.js` keeps
+in `figma.clientStorage`; a switch in the About tab turns it off. The server sends its own events to the same stream
+(`src/server/telemetry.ts`: `server_start`, `tool_call` for every tool, through the `tool` wrapper in `server.ts`, and
+`tool_failed`), off with `DO_NOT_TRACK=1` or `OPENFIGMA_MCP_TELEMETRY=0`; the maintainer's are marked with
+`OPENFIGMA_MCP_TELEMETRY=internal`, which the property's internal-traffic filter leaves out.
 
 ### Kit guides (`kits/`)
 One Markdown guide per design-system kit; platform knowledge lives there and in the kit files' documentation links,
@@ -106,21 +107,21 @@ git push "$PUBLIC" "${SHA}:refs/heads/main"      # zsh: keep the braces, or ":r"
 ```
 
 A release raises the version in `package.json` (`npm version <version> --no-git-tag-version`) and in both `version`
-fields of `server.json`. It goes to npm as `@mishafyi/openfigma-mcp` before the push, so the README's `npx` command works
-when it appears, then to GitHub's releases. The release starts `.github/workflows/publish-mcp.yml` in the public repo,
-which waits for npm and puts `io.github.mishafyi/openfigma-mcp` on the MCP Registry with GitHub's own identity, so nobody
-signs in; `gh workflow run publish-mcp.yml -R mishafyi/OpenFigma-MCP` runs it again:
+fields of `server.json`. Once that is on the public `main`, a GitHub release publishes it: `publish-npm.yml` runs the tests
+and puts `@mishafyi/openfigma-mcp` on npm, `publish-mcp.yml` waits for npm and puts `io.github.mishafyi/openfigma-mcp` on
+the MCP Registry. GitHub
+vouches for the maintainer both times, so no token is kept, once npm knows the workflow (npmjs.com › the package › Settings
+› Trusted Publisher › GitHub Actions: `mishafyi`, the repository, `publish-npm.yml`, allow `npm publish`; then release
+within two days).
 
 ```bash
-npm publish --userconfig ~/.npmrc-publish   # builds dist/
 gh release create v<version> -R mishafyi/OpenFigma-MCP --target main --title "<version>" --notes "<what this release changes>"
+gh run list -R mishafyi/OpenFigma-MCP --limit 4   # both jobs; `gh workflow run publish-npm.yml -R …` runs one again
 ```
 
-`~/.npmrc-publish` holds the maintainer's npm token that publishes without a 2FA approval (bypass 2FA, read and write on
-every package), until npm revokes such tokens in January 2027. Without it, `script -q /dev/null npm publish` prints a
-link to approve with 2FA (npm waits for it only in a terminal); the link lasts a few minutes, and opened late it answers
-"not found". E401 from `npm whoami --userconfig ~/.npmrc-publish`, or a 404 on the publish's PUT, means the token or the
-login has expired. `skills/openfigma/SKILL.md` is the skill skills.sh lists.
+Until npm knows the workflow, publish by hand before the release, `npm publish --userconfig ~/.npmrc-publish`: the job leaves
+a version that is on npm alone. npm ends such tokens in January 2027.
+`skills/openfigma/SKILL.md` is the skill skills.sh lists.
 
 Glama (https://glama.ai/mcp/servers/mishafyi/OpenFigma-MCP) builds the server's Docker image from the public repo with
 the settings on its admin Dockerfile tab: build steps `["pnpm install", "pnpm run build"]`, CMD

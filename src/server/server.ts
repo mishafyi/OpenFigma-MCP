@@ -10,7 +10,10 @@ import { cpSync, existsSync, readFileSync } from "fs";
 import { basename, join } from "path";
 import { homedir } from "os";
 import { Socket } from "net";
+import { execFile } from "child_process";
 import { fileURLToPath } from "url";
+import { promisify } from "util";
+import pRetry, { AbortError } from "p-retry";
 import { startTelemetry, type TrackTool } from "./telemetry.js";
 
 // Define interface for command progress updates
@@ -73,6 +76,9 @@ class FigmaFileNotConnectedError extends Error {}
 class AmbiguousFileError extends Error {}
 class FigmaCommandError extends Error {}
 class KitsFolderMissingError extends Error {}
+class PluginStartError extends Error {}
+
+const run = promisify(execFile);
 
 // Design-system guides, one per kit, in the package's kits/ folder: one level up from the built dist/server.js, two from
 // src/server/server.ts. The nearer one comes first, so a kits/ folder outside the package can't win.
@@ -122,7 +128,7 @@ const server = new McpServer(
   }
 );
 
-const { trackTool } = startTelemetry({
+const { trackTool, started } = startTelemetry({
   version,
   client: () => server.server.getClientVersion(),
   env: process.env,
@@ -2764,6 +2770,7 @@ type FigmaCommand =
   | "set_axis_align"
   | "set_layout_sizing"
   | "set_item_spacing"
+  | "run_script"
   | "get_reactions"
   | "set_default_connector"
   | "create_connections"
@@ -2916,8 +2923,11 @@ function handlePluginMessage(socket: WebSocket, message: PluginMessage): void {
   }
   clearTimeout(request.timeout);
   pendingRequests.delete(message.id);
-  if (message.type === "error") request.reject(new FigmaCommandError(message.error));
-  else request.resolve(message.result);
+  if (message.type === "error") {
+    // The plugin is updated apart from the server, so an older one can lack a command
+    const update = message.error.startsWith("Unknown command") ? ". The plugin in Figma is older than this server: update it with `npx -y @mishafyi/openfigma-mcp plugin`, then run it again in the file" : "";
+    request.reject(new FigmaCommandError(`${message.error}${update}`));
+  } else request.resolve(message.result);
 }
 
 async function waitForFile(name: string, timeoutMs: number): Promise<string> {
@@ -3479,6 +3489,77 @@ tool(
   }
 );
 
+tool(
+  "run_script",
+  "Run a script in the file with Figma's Plugin API, in one call: draw or change a whole screen, lay out many local images, or read just the fields you need of many layers. Use it for anything past a few layers; the other tools take a call per layer. If the script throws, what it did until then stays.",
+  {
+    code: z.string().min(1).describe("The body of an async function, in JavaScript. It gets `figma`, the Plugin API, and `images`, the files of imagePaths as bytes, for figma.createImage(images[0]).hash in an IMAGE fill. Get a layer with await figma.getNodeByIdAsync(id), and load a font before setting text in it: await figma.loadFontAsync({ family, style }). Return plain values, such as the new layers' IDs, never a layer."),
+    imagePaths: z.array(z.string()).max(50).optional().describe("Absolute paths of local PNG, JPG or GIF files, up to 4096 px a side, for `images`"),
+  },
+  async ({ code, imagePaths }) => {
+    const images = await Promise.all((imagePaths ?? []).map(async (path) => (await readFile(path)).toString("base64")));
+    return { content: [{ type: "text" as const, text: JSON.stringify(await sendCommandToFigma("run_script", { code, images }, 120000)) }] };
+  }
+);
+
+// Clicks the plugin's menu item, then gives the screen back. Figma only answers in front, where what the user types lands
+// in it: five seconds, the first two for it to show the file
+const CLICK_PLUGIN = `on run {wasInFront}
+  tell application "Figma" to activate
+  delay 2
+  set problem to ""
+  try
+    tell application "System Events" to tell process "Figma" to click menu item "OpenFigma MCP" of menu 1 of menu item "Development" of menu 1 of menu bar item "Plugins" of menu bar 1
+    delay 3
+  on error message
+    set problem to message
+  end try
+  tell application "System Events" to set frontmost of process wasInFront to true
+  if problem is not "" then error problem
+end run`;
+// Asked before the link opens, as Figma comes to the front by itself when it gets one
+const BEFORE_OPENING = `tell application "System Events" to set wasInFront to name of first process whose frontmost is true
+return {wasInFront, application "Figma" is running}`;
+const FIGMA_LAUNCH_MS = 15_000;
+
+/** Starts the plugin in the file Figma shows, gives the screen back and waits for the file `name` to connect; its name in Figma */
+async function startPlugin(name: string, wasInFront: string): Promise<string> {
+  try {
+    await run("osascript", ["-e", CLICK_PLUGIN, wasInFront]);
+  } catch (error) {
+    const why = error instanceof Error && "stderr" in error ? String(error.stderr).trim() : String(error);
+    if (why.includes("assistive access")) {
+      throw new AbortError(new PluginStartError("macOS doesn't let this session click Figma's menu. Turn on the app it runs in under System Settings › Privacy & Security › Accessibility, or start the plugin by hand: Plugins › Development › OpenFigma MCP."));
+    }
+    throw new PluginStartError(`Couldn't start the plugin from Figma's menu (Plugins › Development › OpenFigma MCP): ${why}`);
+  }
+  return waitForFile(name, 3000);
+}
+
+if (process.platform === "darwin") {
+  tool(
+    "open_file",
+    "Open a Figma file in the Figma desktop app, start the OpenFigma plugin in it and work on it (macOS). Use it when join_channel says the plugin isn't running. It brings Figma to the front for about five seconds; when Figma has to launch first, it takes 20 to 30",
+    { link: z.string().regex(/^https:\/\/(www\.)?figma\.com\/(design|file|board)\/\w+/, "not a file's link, such as https://www.figma.com/design/<key>/<name>").describe("The file's link (https://www.figma.com/design/…)") },
+    async ({ link }) => {
+      const [, , key] = new URL(link).pathname.split("/");
+      const [wasInFront, running] = (await run("osascript", ["-e", BEFORE_OPENING])).stdout.trim().split(", ");
+      // Without the link's node-id: Figma would select that layer or page, and a stray Delete key take it away
+      await run("open", ["-g", `figma://file/${key}`]);
+      if (running === "false") await new Promise((resolve) => setTimeout(resolve, FIGMA_LAUNCH_MS));
+      // A click can still come too early, as nothing tells from outside when Figma has loaded the file
+      currentFile = await pRetry(() => startPlugin(nameFrom(link), wasInFront), {
+        retries: 4,
+        minTimeout: 1000,
+        factor: 1,
+        onFailedAttempt: ({ message, attemptNumber, retriesLeft }) =>
+          logger.warn("Plugin not started yet, retrying", { attempt: attemptNumber, retriesLeft, error: message }),
+      });
+      return { content: [{ type: "text" as const, text: `Working on ${currentFile}` }] };
+    }
+  );
+}
+
 // Choose the file this session's commands go to
 tool(
   "join_channel",
@@ -3498,13 +3579,13 @@ tool(
         ],
       };
     } catch (error) {
+      const hint = error instanceof FigmaFileNotConnectedError && process.platform === "darwin" ? ". open_file opens the file and starts the plugin" : "";
       return {
         isError: true,
         content: [
           {
             type: "text",
-            text: `Error joining channel: ${error instanceof Error ? error.message : String(error)
-              }`,
+            text: `Error joining channel: ${error instanceof Error ? error.message : String(error)}${hint}`,
           },
         ],
       };
@@ -3519,6 +3600,7 @@ async function main() {
 
   // Start the MCP server with stdio transport
   const transport = new StdioServerTransport();
+  server.server.oninitialized = started;
   await server.connect(transport);
   // The SDK doesn't end the process when the session is gone, and the plugin's port would keep it, and itself, taken
   process.stdin.on("end", () => process.exit(0));
