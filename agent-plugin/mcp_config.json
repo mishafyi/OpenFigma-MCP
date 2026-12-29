@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "openfigma": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@mishafyi/openfigma-mcp@0.8.2"
+      ]
+    }
+  }
+}

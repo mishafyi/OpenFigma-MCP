@@ -1,0 +1,36 @@
+{
+  "name": "openfigma",
+  "displayName": "OpenFigma",
+  "version": "0.8.2",
+  "description": "Your agent reads and edits the Figma files you have open: it builds code from a design, draws whole screens, and changes texts, styles and variables. No API key.",
+  "author": {
+    "name": "MishaFYI",
+    "url": "https://github.com/mishafyi"
+  },
+  "homepage": "https://github.com/mishafyi/OpenFigma-MCP",
+  "repository": "https://github.com/mishafyi/OpenFigma-MCP",
+  "license": "MIT",
+  "keywords": [
+    "figma",
+    "figma-mcp",
+    "figma-plugin",
+    "figjam",
+    "figma-to-code",
+    "design-to-code",
+    "design-system",
+    "ui-design",
+    "ai-design",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude",
+    "claude-code",
+    "cursor",
+    "codex",
+    "ai-agents",
+    "agent-skills",
+    "vibe-coding",
+    "developer-tools"
+  ],
+  "mcpServers": "./mcp_config.json"
+}

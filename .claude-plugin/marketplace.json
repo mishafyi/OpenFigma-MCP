@@ -1,0 +1,14 @@
+{
+  "name": "openfigma-mcp",
+  "owner": {
+    "name": "MishaFYI"
+  },
+  "description": "Your agent reads and edits the Figma files you have open: it builds code from a design, draws whole screens, and changes texts, styles and variables. No API key.",
+  "plugins": [
+    {
+      "name": "openfigma",
+      "source": "./agent-plugin",
+      "description": "Your agent reads and edits the Figma files you have open: it builds code from a design, draws whole screens, and changes texts, styles and variables. No API key."
+    }
+  ]
+}

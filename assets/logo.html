@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 400×400 logo in the family of Apple Docs 2.0 MCP's, for plugin stores: transparent around the window. Render: chrome --headless=new
+     --force-device-scale-factor=1 --default-background-color=00000000 --window-size=400,400 --screenshot=logo.png file://…/logo.html -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenFigma MCP logo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 400px; height: 400px; overflow: hidden; background: transparent; display: grid; place-items: center; }
+  .window { width: 340px; height: 340px; border-radius: 60px; background: #1c1c1e; border: 3px solid #3a3a3c; display: flex; flex-direction: column; overflow: hidden; }
+  .lights { height: 62px; display: flex; gap: 13px; align-items: center; padding: 6px 0 0 34px; border-bottom: 2px solid #2c2c2e; }
+  .lights i { width: 19px; height: 19px; border-radius: 50%; }
+  svg { flex: 1; }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+  <svg viewBox="0 0 334 272" aria-hidden="true">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b36b8"/><stop offset=".55" stop-color="#a855d8"/><stop offset="1" stop-color="#ff8f6b"/></linearGradient></defs>
+    <rect x="73" y="46" width="172" height="172" rx="26" fill="url(#sky)"/>
+    <circle cx="159" cy="112" r="30" fill="#ffe9b8"/>
+    <path d="M73 178 Q116 146 159 172 T245 164 V192 Q245 218 219 218 H99 Q73 218 73 192 Z" fill="#3b2a99"/>
+    <rect x="61" y="34" width="196" height="196" fill="none" stroke="#0d99ff" stroke-width="7"/>
+    <g fill="#fff" stroke="#0d99ff" stroke-width="6"><rect x="49" y="22" width="24" height="24"/><rect x="245" y="22" width="24" height="24"/><rect x="49" y="218" width="24" height="24"/></g>
+    <path d="M212 176 L286 204 L254 217 L241 249 Z" fill="#fff" stroke="#1c1c1e" stroke-width="9" stroke-linejoin="round" paint-order="stroke"/>
+  </svg>
+</div>
+</body>
+</html>

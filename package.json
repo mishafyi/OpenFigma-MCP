@@ -20,6 +20,7 @@
     "build:plugin": "bun src/plugin-ui/build.ts",
     "build:watch": "tsup --watch",
     "dev": "bun run build:watch",
+    "version": "node scripts/agent-plugin.ts",
     "prepublishOnly": "npm run build && npm run build:plugin"
   },
   "devDependencies": {

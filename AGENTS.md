@@ -134,6 +134,12 @@ Until npm knows the workflow, publish by hand before the release, `npm publish -
 a version that is on npm alone. npm takes minutes to process an upload: create the release once
 `npm view @mishafyi/openfigma-mcp@<version> version` answers, or the job tries to publish it again and fails. npm ends such tokens in
 January 2027.
+`agent-plugin/` is what the plugin stores of coding agents take: Claude's directory, Grok Build and Antigravity read the folder,
+`.claude-plugin/marketplace.json` lets Claude Code install it from this repo in one line, and Gemini CLI's gallery reads
+`gemini-extension.json`. `scripts/agent-plugin.ts` writes all of it but the folder's README from `package.json`, the skill and the logo;
+`npm version` runs it, and a test fails when something is stale. Check with `claude plugin validate ./agent-plugin`,
+`agy plugin validate --strict ./agent-plugin` and `gemini extensions validate .`
+
 `skills/openfigma/SKILL.md` is the skill skills.sh lists.
 
 Glama (https://glama.ai/mcp/servers/mishafyi/OpenFigma-MCP) builds the server's Docker image from the public repo with
