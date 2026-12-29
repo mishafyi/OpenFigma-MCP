@@ -53,20 +53,25 @@
     "url": "git+https://github.com/mishafyi/OpenFigma-MCP.git"
   },
   "keywords": [
+    "figma",
+    "figma-mcp",
+    "figma-plugin",
+    "figjam",
+    "figma-to-code",
+    "design-to-code",
+    "design-system",
+    "ui-design",
+    "ai-design",
     "mcp",
     "mcp-server",
     "model-context-protocol",
-    "figma",
-    "figma-plugin",
-    "figjam",
-    "design-system",
-    "claude-code",
-    "ai-agents",
-    "figma-mcp",
-    "design-to-code",
-    "cursor",
     "claude",
-    "figma-api",
-    "ui-design"
+    "claude-code",
+    "cursor",
+    "codex",
+    "ai-agents",
+    "agent-skills",
+    "vibe-coding",
+    "developer-tools"
   ]
 }

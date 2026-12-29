@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- The plugin's real window, src/plugin/ui.html, as Figma shows it: Figma's colors and title bar, and two sessions that answer in
+     place of real servers, one of them in the middle of a call. banner.html shows it, and the README, from this folder:
+     for t in light dark; do chrome --headless=new --allow-file-access-from-files --hide-scrollbars --force-device-scale-factor=3 --default-background-color=00000000 --window-size=500,277 --virtual-time-budget=6000 --screenshot=plugin-$t.png "file://$PWD/plugin-window.html?theme=$t"; done
+     then crop to 984 x 831, the window with its shadow -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenFigma MCP's plugin window</title>
+<link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+<style>
+  html, body { background: transparent !important; } /* the window's own styles fill the page */
+  body { margin: 0; width: 280px; }
+  body.alone { padding: 24px; }
+  .window { width: 280px; border-radius: 13px; overflow: hidden; background: var(--figma-color-bg); box-shadow: 0 0 .5px rgba(0, 0, 0, .3), 0 10px 24px rgba(0, 0, 0, .22), 0 2px 5px rgba(0, 0, 0, .15); }
+  header { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 16px; box-sizing: border-box; border-bottom: 1px solid var(--figma-color-border); font: 550 11px/16px "Inter Variable", Inter, sans-serif; letter-spacing: .055px; color: var(--figma-color-text); }
+  header svg:last-child { margin-left: auto; }
+</style>
+<script>
+  const theme = new URLSearchParams(location.search).get('theme') === 'dark' ? 'figma-dark' : 'figma-light';
+  const read = (path) => { const request = new XMLHttpRequest(); request.open('GET', path, false); request.send(); return request.responseText; };
+  const sessions = { 3155: 'sleep-ios', 3156: 'sleep-web' };
+  window.fetch = async () => new Response(null, { status: 204 }); // no usage event from a picture
+  window.WebSocket = class {
+    static OPEN = 1;
+    constructor(url) {
+      const port = Number(url.split(':').pop());
+      setTimeout(() => {
+        if (!sessions[port]) return this.onclose?.();
+        this.readyState = 1;
+        const say = (message) => this.onmessage({ data: JSON.stringify(message) });
+        say({ type: 'hello', server: 'openfigma', name: sessions[port], listsServers: true });
+        if (port === 3155) say({ type: 'command', id: '1', command: 'run_script', params: {} });
+      });
+    }
+    send() {}
+    close() {}
+  };
+  document.write(`<style>${read('../node_modules/@create-figma-plugin/ui/lib/css/theme.css')}</style>`);
+</script>
+</head>
+<body>
+<script>
+  document.body.classList.add(theme);
+  if (top === window) document.body.classList.add('alone');
+  const ink = theme === 'figma-dark' ? ['#fff', '#1e1e1e'] : ['#1e1e1e', '#fff'];
+  document.write(`<div class="window"><header><svg width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" rx="2.5" fill="${ink[0]}"/><path d="M5.6 5.6 3.4 8l2.2 2.4M10.4 5.6 12.6 8l-2.2 2.4M8.9 4.9 7.1 11.1" stroke="${ink[1]}" fill="none" stroke-width="1.1"/></svg>OpenFigma MCP<svg width="16" height="16" viewBox="0 0 16 16"><path d="m3.5 3.5 9 9m0-9-9 9" stroke="${ink[0]}"/></svg></header>${read('../src/plugin/ui.html').replace(/<!doctype html>|<\/?(html|head|body)[^>]*>|<title>.*?<\/title>/gi, '')}</div>`);
+  setTimeout(() => postMessage({ pluginMessage: { type: 'auto-connect', fileName: 'Sleep app' } }, '*'), 50);
+</script>
+</body>
+</html>

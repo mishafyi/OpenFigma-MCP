@@ -93,6 +93,12 @@ start without it (`KitsFolderMissingError`), and names it in its MCP instruction
 - All MCP tool parameters are Zod-validated; invalid inputs return structured errors
 - The plugin must be running in the file: Figma starts a plugin only when someone runs it
 
+## Pictures
+
+`assets/banner.html` is the README's banner and GitHub's social preview (Settings › Social preview), `assets/plugin-window.html` the
+plugin's real window with stand-in sessions, light and dark. The command that renders each is in its first lines. After a change to
+`src/plugin-ui/`, render both again.
+
 ## Publishing (maintainers)
 
 The public repo, [mishafyi/OpenFigma-MCP](https://github.com/mishafyi/OpenFigma-MCP), has a history of its own: each
@@ -120,7 +126,9 @@ gh run list -R mishafyi/OpenFigma-MCP --limit 4   # both jobs; `gh workflow run 
 ```
 
 Until npm knows the workflow, publish by hand before the release, `npm publish --userconfig ~/.npmrc-publish`: the job leaves
-a version that is on npm alone. npm ends such tokens in January 2027.
+a version that is on npm alone. npm takes minutes to process an upload: create the release once
+`npm view @mishafyi/openfigma-mcp@<version> version` answers, or the job tries to publish it again and fails. npm ends such tokens in
+January 2027.
 `skills/openfigma/SKILL.md` is the skill skills.sh lists.
 
 Glama (https://glama.ai/mcp/servers/mishafyi/OpenFigma-MCP) builds the server's Docker image from the public repo with
