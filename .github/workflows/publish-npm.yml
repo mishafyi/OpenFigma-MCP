@@ -22,6 +22,8 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4 # the one ui.html was built with: another version bundles it differently, and a test compares them
       - run: bun install --frozen-lockfile
       - run: bun test
       # A version published by hand is left alone
