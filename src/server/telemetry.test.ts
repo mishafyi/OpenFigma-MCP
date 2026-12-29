@@ -49,6 +49,8 @@ describe("usage events", () => {
     const handler = async () => ({ content: [] });
     expect(start({ DO_NOT_TRACK: "1" }).trackTool("get_document_info", handler)).toBe(handler);
     expect(start({ OPENFIGMA_MCP_TELEMETRY: "0" }).trackTool("get_document_info", handler)).toBe(handler);
+    const [transport] = InMemoryTransport.createLinkedPair();
+    expect(start({ DO_NOT_TRACK: "1" }).watch(transport)).toBe(transport);
     await Bun.sleep(50);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -92,6 +94,34 @@ describe("usage events", () => {
     await sdkClient.close();
   });
 
+  it("counts the calls the SDK refuses before a tool runs and the prompts asked for, each once, and never their arguments", async () => {
+    const server = new McpServer({ name: "OpenFigma MCP", version: "test" });
+    const { trackTool, watch } = startTelemetry({
+      version: "9.9.9", client: () => server.server.getClientVersion(), env: {}, configDir, logger,
+    });
+    server.tool("set_text_content", "Set a text node's characters", { text: z.string() }, trackTool("set_text_content",
+      async ({ text }) => ({ content: [{ type: "text", text: `Set to ${text}` }] })));
+    server.prompt("design_strategy", "Best practices for working with Figma designs", () => ({ messages: [] }));
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    const sdkClient = new Client({ name: "claude-code", version: "3.1.0" });
+    await Promise.all([server.connect(watch(serverSide)), sdkClient.connect(clientSide)]);
+
+    expect((await sdkClient.callTool({ name: "set_text_content", arguments: { text: "Title" } })).isError).toBeUndefined();
+    await expect(sdkClient.callTool({ name: "set_text_content", arguments: { text: ["secret-text"] } })).rejects.toThrow("Invalid arguments");
+    await expect(sdkClient.callTool({ name: "set_text", arguments: { text: "secret-text" } })).rejects.toThrow("not found");
+    expect((await sdkClient.getPrompt({ name: "design_strategy" })).messages).toEqual([]);
+    await until(() => events().length === 6);
+    expect(events().map(({ name, params }) => [name, params.tool, params.ok, params.error_kind])).toEqual([
+      ["tool_call", "set_text_content", 1, undefined],
+      ["tool_call", "set_text_content", 0, "invalid_input"], ["tool_failed", "set_text_content", 0, "invalid_input"],
+      ["tool_call", "set_text", 0, "unknown_name"], ["tool_failed", "set_text", 0, "unknown_name"],
+      ["prompt_get", "design_strategy", 1, undefined],
+    ]);
+    expect(events()[1]?.params).toMatchObject({ client: "claude-code", duration_ms: expect.any(Number) });
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain("secret-text");
+    await sdkClient.close();
+  });
+
   it.each([
     ["The OpenFigma plugin isn't running in a file named \"hushhush\". Connected files: none", "plugin_not_running"],
     ["Couldn't start the plugin from Figma's menu (Plugins › Development › OpenFigma MCP): Can't get menu item", "plugin_not_running"],
@@ -102,6 +132,8 @@ describe("usage events", () => {
     ["Error in set_instance_properties: Node not found with ID: hushhush", "layer_not_found"],
     ["Error in export_node_to_file: ENOENT: no such file or directory, open '/hushhush'", "file_error"],
     ["Error moving node: in set_x: This property cannot be overridden in an instance: hushhush", "unsupported"],
+    ["Error setting layout sizing: in set_layoutSizingHorizontal: node must be an auto-layout frame or a child of an auto-layout frame", "unsupported"],
+    ["Error setting layout sizing: in set_layoutSizingHorizontal: HUG can only be set on auto-layout frames or text children of auto-layout frames", "unsupported"],
     ["Error creating frame: hushhush", "other"],
   ])("counts the failure %j as %s, answered or thrown, and never sends its text", async (message, kind) => {
     class FigmaCommandError extends Error {}

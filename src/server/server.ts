@@ -128,7 +128,7 @@ const server = new McpServer(
   }
 );
 
-const { trackTool, started } = startTelemetry({
+const { trackTool, started, watch } = startTelemetry({
   version,
   client: () => server.server.getClientVersion(),
   env: process.env,
@@ -3599,9 +3599,8 @@ async function main() {
   logger.info("Listening for the OpenFigma plugin", { port });
 
   // Start the MCP server with stdio transport
-  const transport = new StdioServerTransport();
   server.server.oninitialized = started;
-  await server.connect(transport);
+  await server.connect(watch(new StdioServerTransport()));
   // The SDK doesn't end the process when the session is gone, and the plugin's port would keep it, and itself, taken
   process.stdin.on("end", () => process.exit(0));
   logger.info("OpenFigma MCP server running on stdio");

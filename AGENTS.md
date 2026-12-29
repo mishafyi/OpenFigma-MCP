@@ -50,8 +50,8 @@ window). It is drawn with `@create-figma-plugin/ui`, Preact components in Figma'
 Saving `code.js` or `ui.html` while the plugin runs makes Figma reload it, and it reconnects by itself. `ui.html` also sends
 one anonymous `plugin_open` to the project's GA4 property over the Measurement Protocol, with the client ID `code.js` keeps
 in `figma.clientStorage`; a switch in the About tab turns it off. The server sends its own events to the same stream
-(`src/server/telemetry.ts`: `server_start`, `tool_call` for every tool, through the `tool` wrapper in `server.ts`, and
-`tool_failed`), off with `DO_NOT_TRACK=1` or `OPENFIGMA_MCP_TELEMETRY=0`; the maintainer's are marked with
+(`src/server/telemetry.ts`: `server_start`; `tool_call` for every call, from the `tool` wrapper in `server.ts`, or from the
+transport when the SDK refuses the call before a tool runs; `prompt_get`; `tool_failed`), off with `DO_NOT_TRACK=1` or `OPENFIGMA_MCP_TELEMETRY=0`; the maintainer's are marked with
 `OPENFIGMA_MCP_TELEMETRY=internal`, which the property's internal-traffic filter leaves out.
 
 ### Kit guides (`kits/`)

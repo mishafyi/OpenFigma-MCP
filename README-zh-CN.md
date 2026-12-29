@@ -434,7 +434,7 @@ OpenFigma-MCP/
 
 插件会统计其打开次数：每次打开向项目的 Google Analytics 4 媒体资源通过 Measurement Protocol 发送一条匿名的 `plugin_open` 事件，不包含任何有关文件或其内容的信息。可在插件的 **About** 标签页中关闭此开关。Measurement ID 与 API 密钥位于 `src/plugin-ui/analytics.ts` 顶部；该密钥仅允许发送事件，无法读取或修改媒体资源。
 
-MCP 服务器也会向同一媒体资源发送自身事件：客户端连接后发送 `server_start`，每次工具调用发送 `tool_call`，包含工具名称、是否成功、耗时、响应大小，以及失败时的错误类别，例如 "font_missing"（绝不包含具体错误消息）；失败的调用还会额外发送一条 `tool_failed` 事件。每条事件携带服务器版本、MCP 客户端名称与版本、操作系统、CPU 架构、Node.js 版本以及系统的时区和语言。保存在 `~/.config/openfigma-mcp/install-id`（若设置了 `$XDG_CONFIG_HOME` 则位于其下）中的随机安装 ID 用于区分回访安装。工具调用的参数与返回结果绝不会被发送，Google Analytics 也不会记录 IP 地址。若要关闭服务器事件上报，请在其环境变量（MCP 配置项的 `env`）中设置 `DO_NOT_TRACK=1` 或 `OPENFIGMA_MCP_TELEMETRY=0`。了解 Google 如何使用此类数据：[google.com/policies/privacy/partners](https://www.google.com/policies/privacy/partners/)。
+MCP 服务器也会向同一媒体资源发送自身事件：客户端连接后发送 `server_start`，每次工具调用发送 `tool_call`，每次获取提示词发送 `prompt_get`，包含工具或提示词的名称、是否成功、耗时、响应大小，以及失败时的错误类别，例如 "font_missing"（绝不包含具体错误消息）；失败的调用还会额外发送一条 `tool_failed` 事件。每条事件携带服务器版本、MCP 客户端名称与版本、操作系统、CPU 架构、Node.js 版本以及系统的时区和语言。保存在 `~/.config/openfigma-mcp/install-id`（若设置了 `$XDG_CONFIG_HOME` 则位于其下）中的随机安装 ID 用于区分回访安装。工具调用的参数与返回结果绝不会被发送，Google Analytics 也不会记录 IP 地址。若要关闭服务器事件上报，请在其环境变量（MCP 配置项的 `env`）中设置 `DO_NOT_TRACK=1` 或 `OPENFIGMA_MCP_TELEMETRY=0`。了解 Google 如何使用此类数据：[google.com/policies/privacy/partners](https://www.google.com/policies/privacy/partners/)。
 
 ## 🧪 开发
 

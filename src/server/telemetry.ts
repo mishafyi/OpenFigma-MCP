@@ -1,7 +1,7 @@
 /**
  * Anonymous usage events, sent to the project's Google Analytics 4 property over the Measurement Protocol (README,
- * "Usage analytics"): server_start once a client has connected, tool_call for each call and tool_failed for a failed one, never a call's arguments,
- * its result or an error's text, only what kind of failure it was. DO_NOT_TRACK=1 or OPENFIGMA_MCP_TELEMETRY=0 turns them
+ * "Usage analytics"): server_start once a client has connected, tool_call for each call, prompt_get for each prompt and tool_failed for a
+ * failure, never a call's arguments, its result or an error's text, only what kind of failure it was. DO_NOT_TRACK=1 or OPENFIGMA_MCP_TELEMETRY=0 turns them
  * off; OPENFIGMA_MCP_TELEMETRY=internal marks them as the maintainer's own, which the property's internal-traffic filter
  * leaves out. The plugin counts its openings in the same stream (src/plugin-ui/analytics.ts).
  */
@@ -9,7 +9,8 @@ import { randomUUID } from "crypto";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import { dirname, join } from "path";
 import pRetry, { AbortError } from "p-retry";
-import type { CallToolResult, Implementation } from "@modelcontextprotocol/sdk/types.js";
+import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import type { CallToolResult, Implementation, JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
 
 const MEASUREMENT_URL = "https://www.google-analytics.com/mp/collect?measurement_id=G-GDYV2D72G4";
 // Write-only: it adds events to this stream and can't read or change the property. Google: rotate it if spam arrives.
@@ -115,20 +116,25 @@ const FAILURES: ReadonlyArray<readonly [kind: string, message: RegExp]> = [
   ["font_missing", /\bfont\b/i],
   ["layer_not_found", /not found|does not exist/i],
   ["file_error", /ENOENT|EACCES/],
-  ["unsupported", /does not support|cannot be overridden|has no |is not a |not a [A-Z_]+/],
+  ["unsupported", /does not support|cannot be overridden|can only be set on|node must be|has no |is not a |not a [A-Z_]+/],
 ];
 const failureOf = (message: string): string => FAILURES.find(([, pattern]) => pattern.test(message))?.[0] ?? "other";
+
+// What a client asks for by name, and the event that counts it
+const EVENTS: ReadonlyMap<string, string> = new Map([["tools/call", "tool_call"], ["prompts/get", "prompt_get"]]);
 
 interface Telemetry {
   readonly trackTool: TrackTool;
   /** Counts the start: called once the client has given its name */
   readonly started: () => void;
+  /** The transport to connect with: it counts the prompts, and the calls no tool sees, as the SDK refuses wrong arguments and unknown names itself */
+  readonly watch: (transport: Transport) => Transport;
 }
 
 export function startTelemetry(options: TelemetryOptions): Telemetry {
   const mode = options.env.OPENFIGMA_MCP_TELEMETRY;
   if (options.env.DO_NOT_TRACK === "1" || mode === "0") {
-    return { trackTool: (_tool, handler) => handler, started: () => undefined };
+    return { trackTool: (_tool, handler) => handler, started: () => undefined, watch: (transport) => transport };
   }
   const { timeZone, locale } = Intl.DateTimeFormat().resolvedOptions();
   const file = join(options.configDir, "install-id");
@@ -138,6 +144,9 @@ export function startTelemetry(options: TelemetryOptions): Telemetry {
   });
   const sessionId = Date.now();
   let lastEventAt = sessionId;
+  const tools = new Set<string>();
+  // The calls no tool has taken yet, by request ID
+  const untaken = new Map<unknown, { event: string; tool: string; since: number }>();
 
   const send = (name: string, params: Record<string, string | number>): void => {
     // Google counts engagement as the time since the previous event
@@ -179,29 +188,68 @@ export function startTelemetry(options: TelemetryOptions): Telemetry {
         if (found !== undefined) send("server_start", { first_run: found.firstRun ? 1 : 0 });
       });
     },
-    trackTool: (tool, handler) => async (...params) => {
-      const started = performance.now();
-      const duration = (): number => Math.round(performance.now() - started);
-      try {
-        const result = await handler(...params);
-        send("tool_call", {
-          tool,
-          ok: result.isError ? 0 : 1,
-          duration_ms: duration(),
-          result_kb: Math.ceil(JSON.stringify(result.content).length / 1024),
-          ...(result.isError ? { error_kind: failureOf(result.content.map((item) => (item.type === "text" ? item.text : "")).join("\n")) } : {}),
-        });
-        return result;
-      } catch (error) {
-        send("tool_call", {
-          tool,
-          ok: 0,
-          duration_ms: duration(),
-          error_kind: failureOf(error instanceof Error ? error.message : String(error)),
-          error_type: error instanceof Error ? error.constructor.name : typeof error,
-        });
-        throw error;
-      }
+    watch: (transport) => {
+      const watched: Transport = {
+        start: () => {
+          transport.onclose = () => watched.onclose?.();
+          transport.onerror = (error) => watched.onerror?.(error);
+          transport.onmessage = (message: JSONRPCMessage, extra) => {
+            if ("method" in message && "id" in message) {
+              const event = EVENTS.get(message.method);
+              if (event !== undefined) untaken.set(message.id, { event, tool: String(message.params?.name).slice(0, 100), since: performance.now() });
+            }
+            watched.onmessage?.(message, extra);
+          };
+          return transport.start();
+        },
+        send: (message, options) => {
+          // An answer names no method, as a request of the server's own does
+          const id = "method" in message ? undefined : message.id;
+          const call = untaken.get(id);
+          if (call !== undefined) {
+            untaken.delete(id);
+            const ok = "result" in message && message.result.isError !== true;
+            send(call.event, {
+              tool: call.tool,
+              ok: ok ? 1 : 0,
+              duration_ms: Math.round(performance.now() - call.since),
+              ...(ok ? {} : { error_kind: tools.has(call.tool) ? "invalid_input" : "unknown_name" }),
+            });
+          }
+          return transport.send(message, options);
+        },
+        close: () => transport.close(),
+      };
+      return watched;
+    },
+    trackTool: (tool, handler) => {
+      tools.add(tool);
+      return async (...params) => {
+        const extra: unknown = params.at(-1);
+        if (typeof extra === "object" && extra !== null && "requestId" in extra) untaken.delete(extra.requestId);
+        const started = performance.now();
+        const duration = (): number => Math.round(performance.now() - started);
+        try {
+          const result = await handler(...params);
+          send("tool_call", {
+            tool,
+            ok: result.isError ? 0 : 1,
+            duration_ms: duration(),
+            result_kb: Math.ceil(JSON.stringify(result.content).length / 1024),
+            ...(result.isError ? { error_kind: failureOf(result.content.map((item) => (item.type === "text" ? item.text : "")).join("\n")) } : {}),
+          });
+          return result;
+        } catch (error) {
+          send("tool_call", {
+            tool,
+            ok: 0,
+            duration_ms: duration(),
+            error_kind: failureOf(error instanceof Error ? error.message : String(error)),
+            error_type: error instanceof Error ? error.constructor.name : typeof error,
+          });
+          throw error;
+        }
+      };
     },
   };
 }

@@ -434,7 +434,7 @@ OpenFigma-MCP/
 
 플러그인은 실행 횟수를 집계합니다. 실행할 때마다 파일이나 작업 내용에 대한 정보 없이 익명의 `plugin_open` 이벤트 1건을 Measurement Protocol을 통해 프로젝트의 Google Analytics 4 속성으로 전송합니다. 플러그인의 **About** 탭에 있는 스위치로 집계를 끌 수 있습니다. Measurement ID와 API 시크릿은 `src/plugin-ui/analytics.ts` 상단에 있으며, 해당 시크릿은 이벤트 전송만 가능하고 속성을 읽거나 수정할 수는 없습니다.
 
-MCP 서버도 같은 속성으로 자체 이벤트를 전송합니다. 클라이언트가 연결되면 `server_start`를 한 번 보내고, 도구를 호출할 때마다 도구 이름, 성공 여부, 소요 시간, 응답 크기, 그리고 실패 시 오류 메시지 자체가 아닌 "font_missing" 같은 오류 유형을 담아 `tool_call`을 보냅니다. 실패한 호출은 `tool_failed`로 한 번 더 전송됩니다. 각 이벤트에는 서버 버전, MCP 클라이언트 이름 및 버전, OS, CPU 아키텍처, Node.js 버전, 시스템 시간대 및 언어가 포함됩니다. `~/.config/openfigma-mcp/install-id`(`$XDG_CONFIG_HOME`이 설정된 경우 그 하위)에 저장되는 무작위 설치 ID로 재방문 설치를 구분합니다. 호출 인수와 응답 내용은 절대 전송되지 않으며, Google Analytics는 IP 주소를 기록하지 않습니다. 서버의 이벤트 전송을 끄려면 환경 변수(MCP 설정 항목의 `env`)에 `DO_NOT_TRACK=1` 또는 `OPENFIGMA_MCP_TELEMETRY=0`을 설정하세요. Google의 데이터 사용 방식: [google.com/policies/privacy/partners](https://www.google.com/policies/privacy/partners/).
+MCP 서버도 같은 속성으로 자체 이벤트를 전송합니다. 클라이언트가 연결되면 `server_start`를 한 번 보내고, 도구를 호출할 때마다 `tool_call`을, 프롬프트를 가져올 때마다 `prompt_get`을 보내며, 도구나 프롬프트의 이름, 성공 여부, 소요 시간, 응답 크기, 그리고 실패 시 오류 메시지 자체가 아닌 "font_missing" 같은 오류 유형을 담습니다. 실패한 호출은 `tool_failed`로 한 번 더 전송됩니다. 각 이벤트에는 서버 버전, MCP 클라이언트 이름 및 버전, OS, CPU 아키텍처, Node.js 버전, 시스템 시간대 및 언어가 포함됩니다. `~/.config/openfigma-mcp/install-id`(`$XDG_CONFIG_HOME`이 설정된 경우 그 하위)에 저장되는 무작위 설치 ID로 재방문 설치를 구분합니다. 호출 인수와 응답 내용은 절대 전송되지 않으며, Google Analytics는 IP 주소를 기록하지 않습니다. 서버의 이벤트 전송을 끄려면 환경 변수(MCP 설정 항목의 `env`)에 `DO_NOT_TRACK=1` 또는 `OPENFIGMA_MCP_TELEMETRY=0`을 설정하세요. Google의 데이터 사용 방식: [google.com/policies/privacy/partners](https://www.google.com/policies/privacy/partners/).
 
 ## 🧪 개발
 

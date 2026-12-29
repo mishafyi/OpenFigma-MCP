@@ -1,7 +1,7 @@
 {
   "name": "@mishafyi/openfigma-mcp",
   "description": "Let Claude Code, Cursor or any AI agent read and edit your Figma designs: an open-source MCP server and Figma plugin.",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "module": "dist/server.js",
   "main": "dist/server.js",
   "bin": {

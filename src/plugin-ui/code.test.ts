@@ -58,6 +58,21 @@ test("run_script says why a script failed, one that doesn't parse too", async ()
   expect(await run("run_script", { code: "return )", images: [] })).toMatchObject({ type: "command-error" });
 });
 
+test("a layer whose component set has a conflict is read without its properties, and says why", async () => {
+  const main = { name: "Small", parent: { type: "COMPONENT_SET", name: "Tab" } };
+  const tab = {
+    id: "1:4", name: "Sidebar", type: "INSTANCE",
+    exportAsync: async () => ({ document: { id: "1:4", name: "Sidebar", type: "INSTANCE", componentId: "9:1" } }),
+    getMainComponentAsync: async () => main,
+    get componentProperties(): object { throw new Error("in get_componentProperties: Component set for node has existing errors"); },
+  };
+  const { run } = plugin({ "1:4": tab });
+  expect(await run("get_node_info", { nodeId: "1:4" })).toMatchObject({
+    type: "command-result",
+    result: { name: "Sidebar", component: { name: "Small", set: "Tab", propertiesError: "in get_componentProperties: Component set for node has existing errors" } },
+  });
+});
+
 test("a page Figma can't load while it is covered asks for Figma, not for the network", async () => {
   const { run } = plugin({ get "9:9"(): object { throw new Error("Unable to establish connection to Figma after 10 seconds. Please check your internet connection."); } });
   expect((await run("get_node_info", { nodeId: "9:9" }))?.error).toContain("bring Figma to the front");

@@ -433,7 +433,7 @@ OpenFigma-MCP/
 
 プラグインは起動回数を計測します。起動ごとに匿名の `plugin_open` イベントを 1 件、Measurement Protocol 経由でプロジェクトの Google Analytics 4 プロパティへ送信します。ファイル内容や作業内容は一切送信されません。プラグインの **About** タブにあるスイッチで計測をオフにできます。Measurement ID と API シークレットは `src/plugin-ui/analytics.ts` の先頭に記載されています。このシークレットはイベント送信のみを許可するもので、プロパティの閲覧や変更はできません。
 
-MCP サーバーも独自のイベントを同じプロパティへ送信します。クライアント接続時の `server_start` と、ツール呼び出しごとの `tool_call`（ツール名、成否、所要時間、応答サイズ、失敗時は "font_missing" のような種別のみ。エラーメッセージ自体は送信しません）を送ります。失敗した呼び出しは `tool_failed` としても送信されます。各イベントにはサーバーのバージョン、MCP クライアントの名前とバージョン、OS、CPU アーキテクチャ、Node.js のバージョン、システムのタイムゾーンと言語が含まれます。継続利用を判別するため、ランダムなインストール ID が `~/.config/openfigma-mcp/install-id`（`$XDG_CONFIG_HOME` が設定されている場合はその配下）に保存されます。ツールの引数や応答内容は一切送信されず、Google Analytics も IP アドレスを記録しません。サーバー側のイベント送信をオフにするには、環境変数（MCP 設定エントリの `env`）に `DO_NOT_TRACK=1` または `OPENFIGMA_MCP_TELEMETRY=0` を設定してください。Google によるデータの利用方法については、[google.com/policies/privacy/partners](https://www.google.com/policies/privacy/partners/) を参照してください。
+MCP サーバーも独自のイベントを同じプロパティへ送信します。クライアント接続時の `server_start`、ツール呼び出しごとの `tool_call`、プロンプト取得ごとの `prompt_get`（ツール名またはプロンプト名、成否、所要時間、応答サイズ、失敗時は "font_missing" のような種別のみ。エラーメッセージ自体は送信しません）を送ります。失敗した呼び出しは `tool_failed` としても送信されます。各イベントにはサーバーのバージョン、MCP クライアントの名前とバージョン、OS、CPU アーキテクチャ、Node.js のバージョン、システムのタイムゾーンと言語が含まれます。継続利用を判別するため、ランダムなインストール ID が `~/.config/openfigma-mcp/install-id`（`$XDG_CONFIG_HOME` が設定されている場合はその配下）に保存されます。ツールの引数や応答内容は一切送信されず、Google Analytics も IP アドレスを記録しません。サーバー側のイベント送信をオフにするには、環境変数（MCP 設定エントリの `env`）に `DO_NOT_TRACK=1` または `OPENFIGMA_MCP_TELEMETRY=0` を設定してください。Google によるデータの利用方法については、[google.com/policies/privacy/partners](https://www.google.com/policies/privacy/partners/) を参照してください。
 
 ## 🧪 開発
 

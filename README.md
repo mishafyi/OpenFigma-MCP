@@ -464,11 +464,11 @@ property over the Measurement Protocol, with nothing about the file or the work 
 the count off. The Measurement ID and API secret are at the top of
 `src/plugin-ui/analytics.ts`; the secret only lets its holder send events, not read or change the property.
 
-The MCP server sends its own events to the same property: `server_start` once a client has connected, and `tool_call` for
-each call, with the tool's name, whether it succeeded, how long it took, the answer's size and, for a failure, its kind,
-such as "font_missing" (never the message); a failed call is sent a second time as `tool_failed`. Each event carries the
-server's version, the MCP client's name and version, the OS, the CPU architecture, the Node.js version, and the system's
-time zone and language. A random install ID, kept in `~/.config/openfigma-mcp/install-id` (under
+The MCP server sends its own events to the same property: `server_start` once a client has connected, `tool_call` for each
+call and `prompt_get` for each prompt asked for, with the tool's or prompt's name, whether it succeeded, how long it took,
+the answer's size and, for a failure, its kind, such as "font_missing" (never the message); a failure is sent a second time
+as `tool_failed`. Each event carries the server's version, the MCP client's name and version, the OS, the CPU architecture,
+the Node.js version, and the system's time zone and language. A random install ID, kept in `~/.config/openfigma-mcp/install-id` (under
 `$XDG_CONFIG_HOME` when it's set), tells returning installs apart. A call's arguments and answers are never sent, and
 Google Analytics doesn't log IP addresses. To turn the server's events off, set `DO_NOT_TRACK=1` or
 `OPENFIGMA_MCP_TELEMETRY=0` in its environment (the `env` of its MCP config entry). How Google uses this data:

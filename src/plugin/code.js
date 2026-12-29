@@ -496,15 +496,25 @@ function layoutOf(source) {
 async function componentFacts(instance, componentId) {
   const main = await instance.getMainComponentAsync();
   const set = main && main.parent && main.parent.type === "COMPONENT_SET" ? main.parent : null;
-  const properties = Object.entries(instance.componentProperties || {}).map(([name, property]) => [name, property.value]);
   return Object.assign(
     { id: componentId },
     main ? { name: main.name } : {},
     set ? { set: set.name } : {},
     set ? documentation(set) : {},
     main ? documentation(main) : {},
-    properties.length > 0 ? { properties: Object.fromEntries(properties) } : {}
+    instanceProperties(instance)
   );
+}
+
+// Figma refuses an instance's properties while its component set has a conflict: that instance says so, and the read of
+// the layers around it goes on.
+function instanceProperties(instance) {
+  try {
+    const values = Object.entries(instance.componentProperties || {}).map(([name, property]) => [name, property.value]);
+    return values.length > 0 ? { properties: Object.fromEntries(values) } : {};
+  } catch (error) {
+    return { propertiesError: error.message };
+  }
 }
 
 // Text styles are left out: textStyles gives them per range.
