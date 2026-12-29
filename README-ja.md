@@ -28,7 +28,7 @@ MCP サーバーと、Figma デスクトップアプリ用のプラグインで�
    claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
    ```
 
-2. ホームフォルダの `OpenFigma plugin` に**プラグインを保存**します。更新も同じコマンドです。
+2. ホームフォルダの `OpenFigma plugin` に**プラグインを保存**します。その後の更新はサーバーが自動で行います。
 
    ```bash
    npx -y @mishafyi/openfigma-mcp plugin

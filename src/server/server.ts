@@ -6,7 +6,8 @@ import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import WebSocket, { WebSocketServer } from "ws";
 import { readFile, writeFile } from "fs/promises";
-import { cpSync, existsSync, readFileSync } from "fs";
+import { cpSync, existsSync, readFileSync, writeFileSync } from "fs";
+import type { IncomingMessage } from "http";
 import { basename, join } from "path";
 import { homedir } from "os";
 import { Socket } from "net";
@@ -93,14 +94,31 @@ const PACKAGE_DIR = join(KITS_DIR, "..");
 const { version } = z.object({ version: z.string() }).parse(JSON.parse(readFileSync(join(PACKAGE_DIR, "package.json"), "utf8")));
 
 // `openfigma-mcp plugin` saves the Figma plugin in a folder that stays: Figma runs a loaded plugin from where it lies, and
-// npx clears its own copies. It exits here, before the usage events count a server start.
+// npx clears its own copies.
+const SAVED_PLUGIN = join(homedir(), "OpenFigma plugin");
+function savePlugin(): void {
+  cpSync(join(PACKAGE_DIR, "src", "plugin"), SAVED_PLUGIN, { recursive: true });
+  writeFileSync(join(SAVED_PLUGIN, "version"), version);
+}
+
+// It exits here, before the usage events count a server start.
 if (process.argv[2] === "plugin") {
-  const folder = join(homedir(), "OpenFigma plugin");
-  cpSync(join(PACKAGE_DIR, "src", "plugin"), folder, { recursive: true });
+  savePlugin();
   console.log(`Saved the Figma plugin ${version}. In the Figma desktop app, open a file, then
 Plugins → Development → Import plugin from manifest…, and pick
-${join(folder, "manifest.json")}`);
+${join(SAVED_PLUGIN, "manifest.json")}`);
   process.exit(0);
+}
+
+// npx brings each new server by itself, and the server brings the saved plugin along. A folder without a version is from
+// before 0.8.2; one from a newer server stays.
+function updateSavedPlugin(): void {
+  if (!existsSync(join(SAVED_PLUGIN, "manifest.json"))) return;
+  const file = join(SAVED_PLUGIN, "version");
+  const saved = existsSync(file) ? readFileSync(file, "utf8") : "0";
+  if (saved.localeCompare(version, "en", { numeric: true }) >= 0) return;
+  savePlugin();
+  logger.info("Updated the saved Figma plugin", { from: saved, to: version });
 }
 
 // Each connected plugin's file name, and the name of the file this server's commands go to. Not the file key: Figma
@@ -136,11 +154,14 @@ const { trackTool, started, watch } = startTelemetry({
   logger,
 });
 
+// The tools that change nothing: a client may run them without asking, and several at once
+const READS = /^(get|read|scan)_|^(export_node_as_image|join_channel)$/;
+
 // server.tool with each call counted (telemetry.ts). The SDK's overloads can't be forwarded with their types; every one
 // takes the name first and the handler last.
 const tool = ((name: string, ...rest: unknown[]) =>
   (server.tool as (...args: unknown[]) => RegisteredTool).call(
-    server, name, ...rest.slice(0, -1), trackTool(name, rest.at(-1) as Parameters<TrackTool>[1])
+    server, name, ...rest.slice(0, -1), ...(READS.test(name) ? [{ readOnlyHint: true }] : []), trackTool(name, rest.at(-1) as Parameters<TrackTool>[1])
   )) as typeof server.tool;
 
 // Document Info Tool
@@ -239,7 +260,7 @@ tool(
 // Node Info Tool
 tool(
   "get_node_info",
-  "Get a node and its subtree as Figma's REST JSON, trimmed, with its component, styles, text styles, bound variables and layout",
+  "Get a node and its subtree as Figma's REST JSON, trimmed, with its component, styles, text styles, bound variables and layout. Vector shapes are only counted (vectors): export their parent as SVG to see them",
   {
     nodeId: z.string().describe("The ID of the node to get information about"),
   },
@@ -1622,7 +1643,6 @@ tool(
       // Use the plugin's scan_text_nodes function with chunking flag
       const result = await sendCommandToFigma("scan_text_nodes", {
         nodeId,
-        useChunking: true,  // Enable chunking on the plugin side
         chunkSize: 10       // Process 10 nodes at a time
       });
 
@@ -2851,9 +2871,18 @@ function livePorts(): Promise<number[]> {
   return Promise.all(probes).then((ports) => ports.filter((port): port is number => port !== null));
 }
 
+// Any web page open on this computer reaches the port too, and could pose as a design file. Its origin doesn't tell: "null" is
+// the plugin window's and a sandboxed page's alike. But no page can change its user agent, and the Figma app's names Figma.
+function isFigma({ req }: { req: IncomingMessage }): boolean {
+  const userAgent = req.headers["user-agent"] ?? "";
+  if (/figma/i.test(userAgent)) return true;
+  logger.warn("Refused a connection that isn't from the Figma app", { origin: req.headers.origin, userAgent });
+  return false;
+}
+
 function listenOn(port: number): Promise<WebSocketServer> {
   return new Promise((resolve, reject) => {
-    const wss = new WebSocketServer({ host: "127.0.0.1", port });
+    const wss = new WebSocketServer({ host: "127.0.0.1", port, verifyClient: isFigma });
     wss.once("listening", () => resolve(wss));
     wss.once("error", reject);
   });
@@ -3206,10 +3235,10 @@ tool(
 
 // Tools whose Figma command takes the tool's arguments as they are; `summarize` turns the plugin's result into the
 // tool's text.
-function registerFigmaTool<Shape extends z.ZodRawShape>(
+function registerFigmaTool(
   name: FigmaCommand,
   description: string,
-  shape: Shape,
+  shape: z.ZodRawShape,
   summarize: (result: Record<string, unknown>) => string
 ): void {
   tool(name, description, shape, async (args) => {
@@ -3381,7 +3410,7 @@ registerFigmaTool(
   "Set an instance's component properties: variant values by name; boolean, text and instance-swap properties by their name with the #id suffix from get_instance_properties",
   {
     nodeId: z.string().describe("The instance's ID"),
-    properties: z.record(z.union([z.string(), z.boolean()])).describe('e.g. {"Style": "Glass", "Show Icon#12:3": false}'),
+    properties: z.record(z.string(), z.union([z.string(), z.boolean()])).describe('e.g. {"Style": "Glass", "Show Icon#12:3": false}'),
   },
   asJson
 );
@@ -3597,6 +3626,12 @@ tool(
 async function main() {
   const port = await listenForPlugins();
   logger.info("Listening for the OpenFigma plugin", { port });
+  try {
+    updateSavedPlugin();
+  } catch (error) {
+    // The server works with the older plugin too
+    logger.error("The saved Figma plugin couldn't be updated", { folder: SAVED_PLUGIN, error: error instanceof Error ? error.message : String(error) });
+  }
 
   // Start the MCP server with stdio transport
   server.server.oninitialized = started;

@@ -7,7 +7,12 @@ type Message = Record<string, unknown> & { type: string };
 /** The plugin's code.js against a stand-in for Figma: `layers` by ID */
 function plugin(layers: Record<string, object>, stored: Record<string, unknown> = {}) {
   const sent: Message[] = [];
-  const ui = { postMessage: (message: Message) => void sent.push(message), resize: () => undefined, onmessage: async (_: Message): Promise<void> => undefined };
+  const ui = {
+    // The window answers a pause at once; everything else is kept for the test
+    postMessage: (message: Message) => (message.type === "yield" ? void ui.onmessage({ type: "yield-done", id: message.id }) : void sent.push(message)),
+    resize: () => undefined,
+    onmessage: async (_: Message): Promise<void> => undefined,
+  };
   const figma = {
     ui,
     showUI: () => undefined,
@@ -15,6 +20,8 @@ function plugin(layers: Record<string, object>, stored: Record<string, unknown> 
     root: { name: "My app" },
     clientStorage: { getAsync: async (key: string) => stored[key], setAsync: async (key: string, value: unknown) => void (stored[key] = value) },
     getNodeByIdAsync: async (id: string) => layers[id] ?? null,
+    loadFontAsync: async () => undefined,
+    mixed: Symbol("mixed"),
     base64Decode: (text: string) => new Uint8Array(Buffer.from(text, "base64")),
   };
   new Function("figma", "__html__", CODE)(figma, "");
@@ -71,6 +78,49 @@ test("a layer whose component set has a conflict is read without its properties,
     type: "command-result",
     result: { name: "Sidebar", component: { name: "Small", set: "Tab", propertiesError: "in get_componentProperties: Component set for node has existing errors" } },
   });
+});
+
+/** A layer, and the name of every property the plugin writes to it */
+function watched(layer: object): { layer: object; writes: string[] } {
+  const writes: string[] = [];
+  return { writes, layer: new Proxy(layer, { set: (target, key, value) => { writes.push(String(key)); return Reflect.set(target, key, value); } }) };
+}
+const TEXT = { id: "1:2", name: "Title", type: "TEXT", characters: "Hello", fontName: { family: "Inter", style: "Regular" }, fills: [{ type: "SOLID", color: { r: 0, g: 0, b: 0 } }] };
+
+test("reading texts and interactions writes nothing to the design: a write cuts styles off and makes overrides", async () => {
+  const text = watched(TEXT);
+  const card = watched({
+    id: "1:1", name: "Card", type: "FRAME", strokes: [], strokeWeight: 1, children: [text.layer],
+    reactions: [{ trigger: { type: "ON_CLICK" }, actions: [{ type: "NODE", navigation: "NAVIGATE", destinationId: "2:1" }] }],
+  });
+  const { run } = plugin({ "1:1": card.layer });
+  expect(await run("scan_text_nodes", { nodeId: "1:1", commandId: "1" })).toMatchObject({ type: "command-result", result: { textNodes: [{ id: "1:2", characters: "Hello", fontFamily: "Inter" }] } });
+  expect(await run("get_reactions", { nodeIds: ["1:1"] })).toMatchObject({ type: "command-result", result: { nodesWithReactions: 1 } });
+  expect([...text.writes, ...card.writes]).toEqual([]);
+});
+
+test("replacing texts writes only the text", async () => {
+  const text = watched(TEXT);
+  const { run } = plugin({ "1:2": text.layer });
+  expect(await run("set_multiple_text_contents", { nodeId: "1:1", text: [{ nodeId: "1:2", text: "Bye" }] })).toMatchObject({ type: "command-result", result: { success: true } });
+  expect(text.writes).toEqual(["characters"]);
+});
+
+test("a layer's details hold its borders, side by side when they differ, and how many vectors it has", async () => {
+  const icon = { id: "1:3", name: "Icon", type: "VECTOR", fills: [{ type: "SOLID", color: { r: 1, g: 0, b: 0, a: 1 } }], strokes: [], strokeWeight: 1, strokeAlign: "INSIDE" };
+  const rest = {
+    id: "1:1", name: "Card", type: "FRAME", strokes: [{ type: "SOLID", color: { r: 0, g: 0, b: 0, a: 1 } }], strokeWeight: 4, strokeAlign: "INSIDE", strokeDashes: [4, 4],
+    individualStrokeWeights: { top: 0, right: 0, bottom: 2, left: 0 },
+    children: [icon, { id: "1:4", name: "Empty", type: "FRAME", children: [] }],
+  };
+  const { run } = plugin({ "1:1": { ...rest, exportAsync: async () => ({ document: rest }) }, "1:3": { ...icon, exportAsync: async () => ({ document: icon }) } });
+  const { result } = (await run("get_node_info", { nodeId: "1:1" })) as unknown as { result: Record<string, unknown> };
+  expect(result).toMatchObject({ strokeAlign: "INSIDE", strokeDashes: [4, 4], individualStrokeWeights: { top: 0, right: 0, bottom: 2, left: 0 } });
+  // Figma leaves the width from before the sides differed
+  expect(result.strokeWeight).toBeUndefined();
+  // Vectors are two layers in five on a real screen, so each is only counted, unless it is asked for
+  expect(result).toMatchObject({ vectors: 1, children: [{ id: "1:4", name: "Empty", type: "FRAME", children: [] }] });
+  expect(await run("get_node_info", { nodeId: "1:3" })).toMatchObject({ type: "command-result", result: { id: "1:3", name: "Icon", type: "VECTOR", fills: [{ type: "SOLID", color: "#ff0000" }] } });
 });
 
 test("a page Figma can't load while it is covered asks for Figma, not for the network", async () => {

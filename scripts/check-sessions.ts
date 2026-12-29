@@ -18,7 +18,7 @@ async function startSession(): Promise<Client> {
 // Joins the server on `port`, if there is one, as the file `fileName`, and answers every command with that port.
 function fakePlugin(port: number, fileName: string): Promise<void> {
   return new Promise((resolve) => {
-    const socket = new WebSocket(`ws://localhost:${port}`);
+    const socket = new WebSocket(`ws://localhost:${port}`, { headers: { "User-Agent": "Figma/126.13.7" } });
     socket.on("error", () => resolve()); // nothing listens on this port
     socket.on("message", (data) => {
       const message = JSON.parse(data.toString()) as { type: string; id?: string };

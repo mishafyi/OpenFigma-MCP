@@ -28,7 +28,7 @@
    claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
    ```
 
-2. 把**插件保存**到用户主目录的 `OpenFigma plugin` 文件夹。更新也用同一条命令：
+2. 把**插件保存**到用户主目录的 `OpenFigma plugin` 文件夹。之后由服务器自动更新：
 
    ```bash
    npx -y @mishafyi/openfigma-mcp plugin

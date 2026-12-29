@@ -34,7 +34,8 @@ and puts back every link it changes. There is no other test suite besides `bun t
 Implements MCP via `@modelcontextprotocol/sdk`: 60+ tools and several prompts, over stdio to its agent. On start it
 listens on the first free port in `PORTS` (3155–3164), so each agent session has its own server and port. Plugins
 connect and announce their file; `join_channel` picks the file by its name, taken from its link, and each command goes
-to that file's plugin with a UUID, tracked in `pendingRequests` until the plugin answers on the same connection.
+to that file's plugin with a UUID, tracked in `pendingRequests` until the plugin answers on the same connection. Only the
+Figma app may connect (`isFigma`, by its user agent), as any web page on the computer reaches the port too.
 ### Figma Plugin (`src/plugin/`)
 Runs inside Figma. `code.js` is the plugin main thread, handling the commands through a dispatcher. `ui.html` connects
 to every port in the range that answers, sends the file's name (`figma.fileKey` is for private plugins; Figma's
@@ -47,12 +48,14 @@ Figma has no wildcard for ports. `code.js` is **not built**: Figma runs it as it
 from `src/plugin-ui/`, and both are committed: change the source, then `bun run build:plugin` (a test fails on a stale
 window). It is drawn with `@create-figma-plugin/ui`, Preact components in Figma's own style, on the color variables of
 `themeColors`, so it follows Figma's light, dark and FigJam themes: take a part from the library before writing one.
-Saving `code.js` or `ui.html` while the plugin runs makes Figma reload it, and it reconnects by itself. `ui.html` also sends
+Saving `code.js` or `ui.html` while the plugin runs makes Figma reload it, and it reconnects by itself. Users run it from
+`~/OpenFigma plugin`, where `openfigma-mcp plugin` saves it; each server brings an older folder up to date as it starts
+(`updateSavedPlugin`, by the folder's `version` file), so a fix in `code.js` reaches them with the server. `ui.html` also sends
 one anonymous `plugin_open` to the project's GA4 property over the Measurement Protocol, with the client ID `code.js` keeps
 in `figma.clientStorage`; a switch in the About tab turns it off. The server sends its own events to the same stream
 (`src/server/telemetry.ts`: `server_start`; `tool_call` for every call, from the `tool` wrapper in `server.ts`, or from the
 transport when the SDK refuses the call before a tool runs; `prompt_get`; `tool_failed`), off with `DO_NOT_TRACK=1` or `OPENFIGMA_MCP_TELEMETRY=0`; the maintainer's are marked with
-`OPENFIGMA_MCP_TELEMETRY=internal`, which the property's internal-traffic filter leaves out.
+`OPENFIGMA_MCP_TELEMETRY=internal`: Google Analytics keeps them, named "Internal Traffic", as the property's filter stays in testing.
 
 ### Kit guides (`kits/`)
 One Markdown guide per design-system kit; platform knowledge lives there and in the kit files' documentation links,
@@ -73,6 +76,8 @@ start without it (`KitsFolderMissingError`), and names it in its MCP instruction
 - **Chunking**: Large operations (scanning 100+ nodes) are chunked with progress updates to prevent Figma UI freezing.
 - **No timer waits in the plugin**: `code.js` pauses with `yieldToUI()`, a message round trip to `ui.html`, never `setTimeout`.
   Chromium runs chained timers in a hidden Figma window (minimised, ⌘H or fully covered) only once a minute.
+- **Reading writes nothing**: never paint a layer to show that it is being read. A write to `fills` or `strokes` cuts off its
+  color style and makes an override in an instance, also when the old value is put back.
 - **Zod validation**: All tool parameters are validated with Zod schemas.
 
 ## Setup

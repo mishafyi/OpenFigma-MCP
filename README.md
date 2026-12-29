@@ -29,7 +29,7 @@ them with you, in Figma and FigJam. No API key, and Figma's free plan is enough.
    claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
    ```
 
-2. **Save the plugin** in the folder `OpenFigma plugin` in your home folder. The same command updates it:
+2. **Save the plugin** in the folder `OpenFigma plugin` in your home folder. From then on the server updates it:
 
    ```bash
    npx -y @mishafyi/openfigma-mcp plugin

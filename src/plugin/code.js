@@ -526,10 +526,6 @@ function styleNames(node, exported) {
 }
 
 function filterFigmaNode(node, exported) {
-  if (node.type === "VECTOR") {
-    return null;
-  }
-
   var filtered = {
     id: node.id,
     name: node.name,
@@ -572,6 +568,9 @@ function filterFigmaNode(node, exported) {
       }
       return processedStroke;
     });
+    for (const key of [node.individualStrokeWeights ? "individualStrokeWeights" : "strokeWeight", "strokeAlign", "strokeDashes"]) {
+      if (node[key] !== undefined) filtered[key] = node[key];
+    }
   }
 
   if (node.cornerRadius !== undefined) {
@@ -641,13 +640,9 @@ function filterFigmaNode(node, exported) {
   }
 
   if (node.children) {
-    filtered.children = node.children
-      .map((child) => {
-        return filterFigmaNode(child, exported);
-      })
-      .filter((child) => {
-        return child !== null;
-      });
+    filtered.children = node.children.filter((child) => child.type !== "VECTOR").map((child) => filterFigmaNode(child, exported));
+    const vectors = node.children.length - filtered.children.length;
+    if (vectors > 0) filtered.vectors = vectors;
   }
 
   return filtered;
@@ -690,7 +685,6 @@ async function variableNames(boundVariables) {
 // What only the live nodes know, for a node and its children: glass settings (the REST export gives only a glass
 // effect's type), instance facts, text styles per range, bound variables by name and inferred auto layout.
 async function withLiveFacts(filtered) {
-  if (!filtered) return filtered;
   const live = await figma.getNodeByIdAsync(filtered.id);
   let effects = filtered.effects;
   if (effects && effects.some((effect) => effect.type === "GLASS")) {
@@ -809,7 +803,7 @@ async function getReactions(nodeIds, commandId) {
       }
       const hasFilteredReactions = filteredReactions.length > 0;
       
-      // If the node has filtered reactions, add it to results and apply highlight effect
+      // If the node has filtered reactions, add it to results
       if (hasFilteredReactions) {
         results.push({
           id: node.id,
@@ -820,8 +814,6 @@ async function getReactions(nodeIds, commandId) {
           reactions: filteredReactions,
           path: getNodePath(node)
         });
-        // Apply highlight effect (orange border)
-        await highlightNodeWithAnimation(node);
       }
       
       // If node has children, recursively search them
@@ -832,37 +824,6 @@ async function getReactions(nodeIds, commandId) {
       }
       
       return results;
-    }
-    
-    // Function to apply animated highlight effect to a node
-    async function highlightNodeWithAnimation(node) {
-      // Save original stroke properties
-      const originalStrokeWeight = node.strokeWeight;
-      const originalStrokes = node.strokes ? [...node.strokes] : [];
-      
-      try {
-        // Apply orange border stroke
-        node.strokeWeight = 4;
-        node.strokes = [{
-          type: 'SOLID',
-          color: { r: 1, g: 0.5, b: 0 }, // Orange color
-          opacity: 0.8
-        }];
-        
-        // Set timeout for animation effect (restore to original after 1.5 seconds)
-        setTimeout(() => {
-          try {
-            // Restore original stroke properties
-            node.strokeWeight = originalStrokeWeight;
-            node.strokes = originalStrokes;
-          } catch (restoreError) {
-            console.error(`Error restoring node stroke: ${restoreError.message}`);
-          }
-        }, 1500);
-      } catch (highlightError) {
-        console.error(`Error highlighting node: ${highlightError.message}`);
-        // Continue even if highlighting fails
-      }
     }
     
     // Get node hierarchy path as a string
@@ -2312,7 +2273,6 @@ async function scanTextNodes(params) {
   console.log(`Starting to scan text nodes from node ID: ${params.nodeId}`);
   const {
     nodeId,
-    useChunking = true,
     chunkSize = 10,
     commandId,
   } = params || {};
@@ -2335,63 +2295,6 @@ async function scanTextNodes(params) {
     throw new Error(`Node with ID ${nodeId} not found`);
   }
 
-  // If chunking is not enabled, use the original implementation
-  if (!useChunking) {
-    const textNodes = [];
-    try {
-      // Send started progress update
-      sendProgressUpdate(
-        commandId,
-        "scan_text_nodes",
-        "started",
-        0,
-        1, // Not known yet how many nodes there are
-        0,
-        `Starting scan of node "${node.name || nodeId}" without chunking`,
-        null
-      );
-
-      await findTextNodes(node, [], 0, textNodes);
-
-      // Send completed progress update
-      sendProgressUpdate(
-        commandId,
-        "scan_text_nodes",
-        "completed",
-        100,
-        textNodes.length,
-        textNodes.length,
-        `Scan complete. Found ${textNodes.length} text nodes.`,
-        { textNodes }
-      );
-
-      return {
-        success: true,
-        message: `Scanned ${textNodes.length} text nodes.`,
-        count: textNodes.length,
-        textNodes: textNodes,
-        commandId,
-      };
-    } catch (error) {
-      console.error("Error scanning text nodes:", error);
-
-      // Send error progress update
-      sendProgressUpdate(
-        commandId,
-        "scan_text_nodes",
-        "error",
-        0,
-        0,
-        0,
-        `Error scanning text nodes: ${errorMessage(error)}`,
-        { error: errorMessage(error) }
-      );
-
-      throw new Error(`Error scanning text nodes: ${errorMessage(error)}`);
-    }
-  }
-
-  // Chunked implementation
   console.log(`Using chunked scanning with chunk size: ${chunkSize}`);
 
   // First, collect all nodes to process (without processing them yet)
@@ -2604,114 +2507,10 @@ async function processTextNode(node, parentPath, depth) {
       depth: depth,
     };
 
-    // Highlight the node briefly (optional visual feedback)
-    try {
-      const originalFills = JSON.parse(JSON.stringify(node.fills));
-      node.fills = [
-        {
-          type: "SOLID",
-          color: { r: 1, g: 0.5, b: 0 },
-          opacity: 0.3,
-        },
-      ];
-
-      // Let Figma draw the highlight
-      await yieldToUI();
-
-      try {
-        node.fills = originalFills;
-      } catch (err) {
-        console.error("Error resetting fills:", err);
-      }
-    } catch (highlightErr) {
-      console.error("Error highlighting text node:", highlightErr);
-      // Continue anyway, highlighting is just visual feedback
-    }
-
     return safeTextNode;
   } catch (nodeErr) {
     console.error("Error processing text node:", nodeErr);
     return null;
-  }
-}
-
-// A delay function that returns a promise
-
-// Keep the original findTextNodes for backward compatibility
-async function findTextNodes(node, parentPath = [], depth = 0, textNodes = []) {
-  // Skip invisible nodes
-  if (node.visible === false) return;
-
-  // Get the path to this node including its name
-  const nodePath = [...parentPath, node.name || `Unnamed ${node.type}`];
-
-  if (node.type === "TEXT") {
-    try {
-      // Safely extract font information to avoid Symbol serialization issues
-      let fontFamily = "";
-      let fontStyle = "";
-
-      if (node.fontName) {
-        if (typeof node.fontName === "object") {
-          if ("family" in node.fontName) fontFamily = node.fontName.family;
-          if ("style" in node.fontName) fontStyle = node.fontName.style;
-        }
-      }
-
-      // Create a safe representation of the text node with only serializable properties
-      const safeTextNode = {
-        id: node.id,
-        name: node.name || "Text",
-        type: node.type,
-        characters: node.characters,
-        fontSize: typeof node.fontSize === "number" ? node.fontSize : 0,
-        fontFamily: fontFamily,
-        fontStyle: fontStyle,
-        x: typeof node.x === "number" ? node.x : 0,
-        y: typeof node.y === "number" ? node.y : 0,
-        width: typeof node.width === "number" ? node.width : 0,
-        height: typeof node.height === "number" ? node.height : 0,
-        path: nodePath.join(" > "),
-        depth: depth,
-      };
-
-      // Only highlight the node if it's not being done via API
-      try {
-        // Safe way to create a temporary highlight without causing serialization issues
-        const originalFills = JSON.parse(JSON.stringify(node.fills));
-        node.fills = [
-          {
-            type: "SOLID",
-            color: { r: 1, g: 0.5, b: 0 },
-            opacity: 0.3,
-          },
-        ];
-
-        // Let Figma draw the highlight
-        await yieldToUI();
-
-        try {
-          node.fills = originalFills;
-        } catch (err) {
-          console.error("Error resetting fills:", err);
-        }
-      } catch (highlightErr) {
-        console.error("Error highlighting text node:", highlightErr);
-        // Continue anyway, highlighting is just visual feedback
-      }
-
-      textNodes.push(safeTextNode);
-    } catch (nodeErr) {
-      console.error("Error processing text node:", nodeErr);
-      // Skip this node but continue with others
-    }
-  }
-
-  // Recursively process children of container nodes
-  if ("children" in node) {
-    for (const child of node.children) {
-      await findTextNodes(child, nodePath, depth + 1, textNodes);
-    }
   }
 }
 
@@ -2854,42 +2653,11 @@ async function setMultipleTextContents(params) {
         console.log(`Original text: "${originalText}"`);
         console.log(`Will translate to: "${replacement.text}"`);
 
-        // Highlight the node before changing text
-        let originalFills;
-        try {
-          // Save original fills for restoration later
-          originalFills = JSON.parse(JSON.stringify(textNode.fills));
-          // Apply highlight color (orange with 30% opacity)
-          textNode.fills = [
-            {
-              type: "SOLID",
-              color: { r: 1, g: 0.5, b: 0 },
-              opacity: 0.3,
-            },
-          ];
-        } catch (highlightErr) {
-          console.error(
-            `Error highlighting text node: ${highlightErr.message}`
-          );
-          // Continue anyway, highlighting is just visual feedback
-        }
-
         // Use the existing setTextContent function to handle font loading and text setting
         await setTextContent({
           nodeId: replacement.nodeId,
           text: replacement.text,
         });
-
-        // Keep highlight for a moment after text change, then restore original fills
-        if (originalFills) {
-          try {
-            // Let Figma draw the highlight
-            await yieldToUI();
-            textNode.fills = originalFills;
-          } catch (restoreErr) {
-            console.error(`Error restoring fills: ${restoreErr.message}`);
-          }
-        }
 
         console.log(
           `Successfully replaced text in node: ${replacement.nodeId}`

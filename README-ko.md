@@ -28,7 +28,7 @@ MCP 서버와 Figma 데스크톱 앱용 플러그인입니다. 에이전트가 �
    claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
    ```
 
-2. 홈 폴더의 `OpenFigma plugin`에 **플러그인을 저장**합니다. 업데이트도 같은 명령입니다.
+2. 홈 폴더의 `OpenFigma plugin`에 **플러그인을 저장**합니다. 이후 업데이트는 서버가 자동으로 합니다.
 
    ```bash
    npx -y @mishafyi/openfigma-mcp plugin

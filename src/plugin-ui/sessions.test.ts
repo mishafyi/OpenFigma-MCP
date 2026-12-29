@@ -29,7 +29,8 @@ test("a session's commands reach Figma through the window, until it is paused", 
   Object.assign(globalThis, {
     // Only the test's own server answers, so the live sessions on this computer never see the test's file
     WebSocket: new Proxy(RealWebSocket, {
-      construct: (target, [url]: [string]) => new target(url.endsWith(`:${port}`) ? url : "ws://localhost:1"),
+      construct: (target, [url]: [string]) =>
+        new target(url.endsWith(`:${port}`) ? url : "ws://localhost:1", { headers: { "User-Agent": "Figma/126.13.7" } } as unknown as string[]),
     }),
     // Stands in for a code.js without run_script: answers a command with its own name, later, as messages between windows arrive
     parent: {

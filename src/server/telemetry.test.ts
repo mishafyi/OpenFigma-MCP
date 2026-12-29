@@ -107,8 +107,8 @@ describe("usage events", () => {
     await Promise.all([server.connect(watch(serverSide)), sdkClient.connect(clientSide)]);
 
     expect((await sdkClient.callTool({ name: "set_text_content", arguments: { text: "Title" } })).isError).toBeUndefined();
-    await expect(sdkClient.callTool({ name: "set_text_content", arguments: { text: ["secret-text"] } })).rejects.toThrow("Invalid arguments");
-    await expect(sdkClient.callTool({ name: "set_text", arguments: { text: "secret-text" } })).rejects.toThrow("not found");
+    expect((await sdkClient.callTool({ name: "set_text_content", arguments: { text: ["secret-text"] } })).isError).toBe(true);
+    expect((await sdkClient.callTool({ name: "set_text", arguments: { text: "secret-text" } })).isError).toBe(true);
     expect((await sdkClient.getPrompt({ name: "design_strategy" })).messages).toEqual([]);
     await until(() => events().length === 6);
     expect(events().map(({ name, params }) => [name, params.tool, params.ok, params.error_kind])).toEqual([
