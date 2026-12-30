@@ -1,5 +1,5 @@
 // Writes what the plugin stores of coding agents read: agent-plugin/ (Claude, Grok Build, Antigravity), and at the root
-// .claude-plugin/marketplace.json (Claude Code) and gemini-extension.json (Gemini CLI). `npm version` runs it; after a change to the skill, the logo or the lines below: node scripts/agent-plugin.ts
+// .claude-plugin/marketplace.json (Claude Code) and gemini-extension.json (Gemini CLI), and the version into server.json (MCP Registry). `npm version` runs it; after a change to the skill, the logo or the lines below: node scripts/agent-plugin.ts
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 const NAME = "openfigma";
-const DESCRIPTION = "Your agent reads and edits the Figma files you have open: it builds code from a design, draws whole screens, and changes texts, styles and variables. No API key.";
+const DESCRIPTION = "Your agent reads and edits the Figma files you have open: it builds code from a design, draws whole screens, and changes texts, styles and variables. No API key, no monthly limit.";
 const PROMPTS = [
   "Draw a settings screen for my app in this Figma file: <link>",
   "Build the selected Figma frame in this project, with its real colors and spacing",
@@ -22,6 +22,7 @@ const about = {
   name: NAME, displayName: "OpenFigma", version, description: DESCRIPTION, author: { name: "MishaFYI", url: "https://github.com/mishafyi" },
   homepage: REPOSITORY, repository: REPOSITORY, license, keywords,
 };
+const registered = JSON.parse(readFileSync(join(ROOT, "server.json"), "utf8")) as { packages: object[] };
 const server = (spec: string): object => ({ mcpServers: { [NAME]: { command: "npx", args: ["-y", spec] } } });
 
 /** Each file it writes, with its content */
@@ -37,6 +38,7 @@ export const FILES: Readonly<Record<string, object>> = {
   // Antigravity's name for it, which Claude's and Grok's manifest above points to. Claude's directory takes only an exact version
   "agent-plugin/mcp_config.json": server(`${npmPackage}@${version}`),
   "gemini-extension.json": { name: NAME, version, description: DESCRIPTION, ...server(npmPackage) },
+  "server.json": { ...registered, version, packages: registered.packages.map((entry) => ({ ...entry, version })) },
 };
 
 /** What it copies as it is, from and to */

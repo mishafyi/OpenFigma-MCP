@@ -18,20 +18,24 @@ claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-mcp
 ```
 
 Other clients take the same command in their MCP settings: `"command": "npx", "args": ["-y",
-"@mishafyi/openfigma-mcp"]`. `npx -y @mishafyi/openfigma-mcp plugin` saves the Figma plugin in the user's
-home folder: in the Figma desktop app, **Plugins → Development → Import plugin from manifest…**, then
-`OpenFigma plugin/manifest.json`.
+"@mishafyi/openfigma-mcp"]`. With Figma closed, `npx -y @mishafyi/openfigma-mcp setup` does it for every agent on the
+computer and puts the plugin into the Figma desktop app; `… plugin` does only the latter. `… doctor` says what is missing
+when a file can't be reached.
 
 ## Use
 
 - Run the plugin in the file, then call `join_channel` with the file's link or its name. On a Mac, `open_file` with the
   link opens the file and starts the plugin itself.
-- Read before editing: `get_document_info`, then `get_selection` or `read_my_design`, then `get_node_info` for what a
-  layer is made of.
+- Read before editing: `get_document_info`, then `get_outline` for a screen or the selection, one line per layer.
+  `get_node_info` has every detail of a single layer, at ten times the size.
 - A design-system element's documentation link is `component.link` in node info: read that page before writing the
   element's code. The server's instructions name a guide per design-system kit.
 - Past a few layers, write one `run_script` in place of a call per layer: a whole screen, a board of local screenshots
-  with captions, or an outline of a page with only the fields you need.
+  with captions, or only the fields you need of many layers.
+- After each drawing, run `check_design` on it and repair the texts it names, then look at the picture.
+- A web page, on localhost too, comes in with `import_website` as editable layers. Try `dryRun` first on a long one.
+- `export_variables` writes the file's variables as CSS, a Tailwind theme, Swift or design tokens: use it before copying
+  colors by hand.
 - An SF Symbol, on a Mac with Apple's SF fonts: `npx -y sf-symbols-svg --icons-list names.txt --output out --size 48
   --weight regular` writes each name in the file as an SVG, for `create_svg` or `figma.createNodeFromSvg` in a script.
   Apple allows them only in designs for its own platforms.

@@ -19,7 +19,7 @@ bun run build                    # Build MCP server (tsup → dist/)
 bun run build:plugin             # Build the plugin's window (src/plugin-ui/ → src/plugin/ui.html)
 bun run dev                      # Build in watch mode
 bun run start                    # Run built MCP server
-bun test                         # Server, plugin folder, usage events, and the plugin window against a real server
+bun test                         # Server, setup and doctor, the plugin's code and window against stand-ins, and a page read in Chrome
 bunx tsc --noEmit && bunx tsc -p src/plugin-ui  # Check the types
 bun scripts/check-sessions.ts    # Check two servers side by side against a fake plugin
 bun scripts/check-design-system.ts <file link> [check name …]  # Check the design-system tools on a real kit file
@@ -31,11 +31,24 @@ and puts back every link it changes. There is no other test suite besides `bun t
 ## Architecture
 
 ### MCP Server (`src/server/server.ts`)
-Implements MCP via `@modelcontextprotocol/sdk`: 60+ tools and several prompts, over stdio to its agent. On start it
+Implements MCP via `@modelcontextprotocol/sdk`: 72 tools and six prompts, over stdio to its agent. On start it
 listens on the first free port in `PORTS` (3155–3164), so each agent session has its own server and port. Plugins
 connect and announce their file; `join_channel` picks the file by its name, taken from its link, and each command goes
 to that file's plugin with a UUID, tracked in `pendingRequests` until the plugin answers on the same connection. Only the
 Figma app may connect (`isFigma`, by its user agent), as any web page on the computer reaches the port too.
+
+What is more than a command to the plugin has a file of its own beside it: `outline.ts` (`get_outline`: get_node_info's answer,
+one line per layer), `check.ts` (`check_design`'s words; the check itself is `checkDesign` in `code.js`), `variables.ts`
+(`export_variables`, by Style Dictionary), `website.ts` (`import_website`, by the importer in figma-console-mcp, which draws
+through `run_script`), `setup.ts` and `doctor.ts` (the commands of these names; agents' settings by add-mcp). The last four load
+when they are needed: tsup puts each, with the packages it uses, into a file of its own, and `scripts/notices.ts` writes these
+packages' licenses to `dist/THIRD-PARTY-NOTICES.txt`. They are development dependencies for that reason: the package installs
+four small ones.
+
+`setup` writes Figma's `settings.json` (`localFileExtensions`), which Figma documents nowhere: it holds the plugins in
+development, and Figma writes it when it quits, so it has to be closed. What Figma does with its own import is what
+`addPlugin` writes; check it again when an entry stops working.
+
 ### Figma Plugin (`src/plugin/`)
 Runs inside Figma. `code.js` is the plugin main thread, handling the commands through a dispatcher. `ui.html` connects
 to every port in the range that answers, sends the file's name (`figma.fileKey` is for private plugins; Figma's
@@ -78,6 +91,9 @@ start without it (`KitsFolderMissingError`), and names it in its MCP instruction
   Chromium runs chained timers in a hidden Figma window (minimised, ⌘H or fully covered) only once a minute.
 - **Reading writes nothing**: never paint a layer to show that it is being read. A write to `fills` or `strokes` cuts off its
   color style and makes an override in an instance, also when the old value is put back.
+- **What Figma says a text renders** (`absoluteRenderBounds`) counts its shadow in and leaves out what a frame cuts off.
+- **Menus**: Figma renews its menu bar only in front, so `open_file` waits there for the plugin's item.
+- **Node 18** is the oldest that runs this: it has no global `crypto`. Try a build with it, all of `bun test` runs on Bun.
 - **Zod validation**: All tool parameters are validated with Zod schemas.
 
 ## Setup
@@ -91,7 +107,7 @@ start without it (`KitsFolderMissingError`), and names it in its MCP instruction
 ## Agent Notes
 
 - Call `join_channel` with the file's link or name before any Figma command
-- Call `get_document_info` first to understand the design structure
+- Call `get_document_info` first to understand the design structure, then `get_outline` for a screen
 - Use `read_my_design` or `get_selection` before making modifications
 - Node info gives an instance's component as `component`, with its documentation link in `component.link`: to read the guideline page of a design-system element, fetch that link with the docs tool for its site
 - Batch operations (`set_multiple_text_contents`, `delete_multiple_nodes`, `set_multiple_annotations`) are preferred over repeated single-node calls for performance
@@ -117,8 +133,8 @@ SHA=$(git commit-tree "HEAD^{tree}" -p FETCH_HEAD -m "<version>: <what this rele
 git push "$PUBLIC" "${SHA}:refs/heads/main"      # zsh: keep the braces, or ":r" in ":refs" is read as a modifier
 ```
 
-A release raises the version in `package.json` (`npm version <version> --no-git-tag-version`) and in both `version`
-fields of `server.json`. Once that is on the public `main`, a GitHub release publishes it: `publish-npm.yml` runs the tests
+A release raises the version with `npm version <version> --no-git-tag-version`, which writes it into `server.json` and the plugin
+files too. Once that is on the public `main`, a GitHub release publishes it: `publish-npm.yml` runs the tests
 and puts `@mishafyi/openfigma-mcp` on npm, `publish-mcp.yml` waits for npm and puts `io.github.mishafyi/openfigma-mcp` on
 the MCP Registry. GitHub
 vouches for the maintainer both times, so no token is kept, once npm knows the workflow (npmjs.com › the package › Settings

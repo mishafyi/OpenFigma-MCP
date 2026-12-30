@@ -1,36 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-
-const CODE = readFileSync(new URL("../plugin/code.js", import.meta.url), "utf8");
-type Message = Record<string, unknown> & { type: string };
-
-/** The plugin's code.js against a stand-in for Figma: `layers` by ID */
-function plugin(layers: Record<string, object>, stored: Record<string, unknown> = {}) {
-  const sent: Message[] = [];
-  const ui = {
-    // The window answers a pause at once; everything else is kept for the test
-    postMessage: (message: Message) => (message.type === "yield" ? void ui.onmessage({ type: "yield-done", id: message.id }) : void sent.push(message)),
-    resize: () => undefined,
-    onmessage: async (_: Message): Promise<void> => undefined,
-  };
-  const figma = {
-    ui,
-    showUI: () => undefined,
-    on: () => undefined,
-    root: { name: "My app" },
-    clientStorage: { getAsync: async (key: string) => stored[key], setAsync: async (key: string, value: unknown) => void (stored[key] = value) },
-    getNodeByIdAsync: async (id: string) => layers[id] ?? null,
-    loadFontAsync: async () => undefined,
-    mixed: Symbol("mixed"),
-    base64Decode: (text: string) => new Uint8Array(Buffer.from(text, "base64")),
-  };
-  new Function("figma", "__html__", CODE)(figma, "");
-  const run = async (command: string, params: object): Promise<Message | undefined> => {
-    await ui.onmessage({ type: "execute-command", id: "1", command, params });
-    return sent.at(-1);
-  };
-  return { run, sent, stored, tell: (message: Message) => ui.onmessage(message) };
-}
+import { plugin } from "./fake-plugin.js";
 
 test("set_layout_sizing sizes a text layer, and passes on what Figma refuses", async () => {
   const text = { id: "1:2", name: "Title", type: "TEXT", layoutSizingHorizontal: "HUG", layoutSizingVertical: "HUG" };
@@ -136,4 +105,30 @@ test("the window learns no ID to count itself by once its user turned that off",
   const off = plugin({}, on.stored);
   await Bun.sleep(10);
   expect(off.sent).toContainEqual({ type: "analytics", clientId: null });
+});
+
+test("export_variables follows each alias to its value, in its own mode, also into a library", async () => {
+  const color = (r: number) => ({ r, g: 0, b: 0, a: 1 });
+  const alias = (id: string) => ({ type: "VARIABLE_ALIAS", id });
+  const collections = [{ id: "c1", name: "Raw", defaultModeId: "1:0", modes: [{ modeId: "1:0", name: "Value" }] }, { id: "c2", name: "Theme", defaultModeId: "2:0", modes: [{ modeId: "2:0", name: "Light" }, { modeId: "2:1", name: "Dark" }] }];
+  // The library's modes have the same names in another order
+  const library = { id: "c9", name: "Library", defaultModeId: "9:1", modes: [{ modeId: "9:1", name: "Dark" }, { modeId: "9:0", name: "Light" }] };
+  const about = { resolvedType: "COLOR", description: "", scopes: ["ALL_SCOPES"] };
+  const local = [
+    { ...about, id: "v1", name: "Red", variableCollectionId: "c1", valuesByMode: { "1:0": color(1) } },
+    { ...about, id: "v2", name: "Danger", variableCollectionId: "c2", valuesByMode: { "2:0": alias("v1"), "2:1": alias("v9") } },
+  ];
+  const remote = { ...about, id: "v9", name: "Accent", variableCollectionId: "c9", valuesByMode: { "9:0": color(0), "9:1": color(0.5) } };
+  const variables = {
+    getLocalVariableCollectionsAsync: async () => collections,
+    getLocalVariablesAsync: async () => local,
+    getVariableByIdAsync: async (id: string) => [...local, remote].find((each) => each.id === id) ?? null,
+    getVariableCollectionByIdAsync: async (id: string) => [...collections, library].find((each) => each.id === id) ?? null,
+  };
+  const { run } = plugin({}, {}, { variables });
+  expect(await run("export_variables", {})).toMatchObject({ result: [
+    { name: "Raw", modes: ["Value"], variables: [{ id: "v1", name: "Red", type: "COLOR", values: [{ value: "#ff0000" }] }] },
+    { name: "Theme", modes: ["Light", "Dark"], variables: [{ id: "v2", values: [{ to: "v1", value: "#ff0000" }, { to: "v9", value: "#800000" }] }] },
+  ] });
+  expect(await run("export_variables", { collection: "raw" })).toMatchObject({ result: [{ name: "Raw" }] });
 });

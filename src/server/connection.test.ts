@@ -38,8 +38,8 @@ test("a web page can't pose as the plugin: only the Figma app is let in", async 
 test("the tools that only read say so, and no other", async () => {
   const { tools } = await client.listTools();
   expect(tools.filter((tool) => tool.annotations?.readOnlyHint).map((tool) => tool.name).sort()).toEqual([
-    "export_node_as_image", "get_annotations", "get_components_by_page", "get_document_info", "get_instance_overrides", "get_instance_properties",
-    "get_local_components", "get_node_info", "get_nodes_info", "get_reactions", "get_selection", "get_styles", "get_variables",
+    "check_design", "export_node_as_image", "get_annotations", "get_components_by_page", "get_document_info", "get_instance_overrides", "get_instance_properties",
+    "get_local_components", "get_node_info", "get_nodes_info", "get_outline", "get_reactions", "get_selection", "get_styles", "get_variables",
     "join_channel", "read_my_design", "scan_nodes_by_types", "scan_text_nodes",
   ]);
 });

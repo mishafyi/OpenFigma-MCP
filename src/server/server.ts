@@ -8,14 +8,20 @@ import WebSocket, { WebSocketServer } from "ws";
 import { readFile, writeFile } from "fs/promises";
 import { cpSync, existsSync, readFileSync, writeFileSync } from "fs";
 import type { IncomingMessage } from "http";
-import { basename, join } from "path";
+import { basename, extname, join } from "path";
 import { homedir } from "os";
 import { Socket } from "net";
 import { execFile } from "child_process";
+// Node 18 has no global one
+import { randomUUID } from "crypto";
 import { fileURLToPath } from "url";
 import { promisify } from "util";
 import pRetry, { AbortError } from "p-retry";
+import { reportOf } from "./check.js";
+import { outlineOf } from "./outline.js";
 import { startTelemetry, type TrackTool } from "./telemetry.js";
+import { isOlder } from "./version.js";
+import { counted } from "./words.js";
 
 // Define interface for command progress updates
 interface CommandProgressUpdate {
@@ -78,6 +84,8 @@ class AmbiguousFileError extends Error {}
 class FigmaCommandError extends Error {}
 class KitsFolderMissingError extends Error {}
 class PluginStartError extends Error {}
+class NothingSelectedError extends Error {}
+class NoVariablesError extends Error {}
 
 const run = promisify(execFile);
 
@@ -101,12 +109,14 @@ function savePlugin(): void {
   writeFileSync(join(SAVED_PLUGIN, "version"), version);
 }
 
-// It exits here, before the usage events count a server start.
-if (process.argv[2] === "plugin") {
+// `plugin` also puts it into Figma's list, and `setup [agent …]` the server into the agents too. They exit here, before the
+// usage events count a server start.
+if (process.argv[2] === "plugin" || process.argv[2] === "setup") {
+  const { setUp, setUpFigma } = await import("./setup.js");
   savePlugin();
-  console.log(`Saved the Figma plugin ${version}. In the Figma desktop app, open a file, then
-Plugins → Development → Import plugin from manifest…, and pick
-${join(SAVED_PLUGIN, "manifest.json")}`);
+  if (process.argv[2] === "setup") process.exit(await setUp(SAVED_PLUGIN, process.argv.slice(3), console.log));
+  console.log(`Saved the Figma plugin ${version} in ${SAVED_PLUGIN}`);
+  console.log(await setUpFigma(SAVED_PLUGIN, 0, console.log));
   process.exit(0);
 }
 
@@ -116,7 +126,7 @@ function updateSavedPlugin(): void {
   if (!existsSync(join(SAVED_PLUGIN, "manifest.json"))) return;
   const file = join(SAVED_PLUGIN, "version");
   const saved = existsSync(file) ? readFileSync(file, "utf8") : "0";
-  if (saved.localeCompare(version, "en", { numeric: true }) >= 0) return;
+  if (!isOlder(saved, version)) return;
   savePlugin();
   logger.info("Updated the saved Figma plugin", { from: saved, to: version });
 }
@@ -142,7 +152,7 @@ const server = new McpServer(
     version,
   },
   {
-    instructions: `Design-system guides are in \`${KITS_DIR}\`, one Markdown file per kit. Before writing code from a Figma file built with a kit, read that kit's guide. Node info gives each kit element's documentation link as component.link: fetch that page with the docs tool for its site instead of searching for it.`,
+    instructions: `Read a screen with get_outline first; get_node_info gives every detail at ten times the size. After drawing, run check_design, then look at the picture. A web page comes in as layers with import_website.\n\nDesign-system guides are in \`${KITS_DIR}\`, one Markdown file per kit. Before writing code from a Figma file built with a kit, read that kit's guide. Node info gives each kit element's documentation link as component.link: fetch that page with the docs tool for its site instead of searching for it.`,
   }
 );
 
@@ -155,7 +165,7 @@ const { trackTool, started, watch } = startTelemetry({
 });
 
 // The tools that change nothing: a client may run them without asking, and several at once
-const READS = /^(get|read|scan)_|^(export_node_as_image|join_channel)$/;
+const READS = /^(get|read|scan|check)_|^(export_node_as_image|join_channel)$/;
 
 // server.tool with each call counted (telemetry.ts). The SDK's overloads can't be forwarded with their types; every one
 // takes the name first and the handler last.
@@ -257,10 +267,23 @@ tool(
   }
 );
 
+tool(
+  "get_outline",
+  "Read a screen or any layers as an outline, one line per layer: its size, place, layout, colors, text and component, with the names the design system gives them. Start here: it is about a tenth of get_node_info's size",
+  { nodeIds: z.array(z.string()).min(1).optional().describe("The layers to read, each with all that is in it (default: the selection)") },
+  async ({ nodeIds }) => {
+    const layers = nodeIds
+      ? await Promise.all(nodeIds.map((nodeId) => sendCommandToFigma("get_node_info", { nodeId })))
+      : ((await sendCommandToFigma("read_my_design")) as { document: unknown }[]).map(({ document }) => document);
+    if (layers.length === 0) throw new NothingSelectedError("Nothing is selected in Figma. Give nodeIds, or select a layer");
+    return { content: [{ type: "text" as const, text: outlineOf(layers) }] };
+  }
+);
+
 // Node Info Tool
 tool(
   "get_node_info",
-  "Get a node and its subtree as Figma's REST JSON, trimmed, with its component, styles, text styles, bound variables and layout. Vector shapes are only counted (vectors): export their parent as SVG to see them",
+  "Get every detail of a node and its subtree as Figma's REST JSON, trimmed, with its component, styles, text styles, bound variables and layout; for a whole screen, get_outline is ten times shorter. Vector shapes are only counted (vectors): export their parent as SVG to see them",
   {
     nodeId: z.string().describe("The ID of the node to get information about"),
   },
@@ -2816,7 +2839,9 @@ type FigmaCommand =
   | "boolean_operation"
   | "create_component_from_node"
   | "apply_style"
-  | "bind_color_variable";
+  | "bind_color_variable"
+  | "check_design"
+  | "export_variables";
 
 type PluginMessage =
   | { type: "file"; fileName: string }
@@ -2987,7 +3012,7 @@ function sendCommandToFigma(
       return;
     }
 
-    const id = crypto.randomUUID();
+    const id = randomUUID();
     const timeout = setTimeout(() => {
       if (!pendingRequests.delete(id)) return;
       logger.error("Command to Figma timed out", { id, command, seconds: timeoutMs / 1000 });
@@ -3518,6 +3543,28 @@ tool(
   }
 );
 
+const inWords = (list: readonly string[]): string => new Intl.ListFormat("en").format(list);
+
+tool(
+  "export_variables",
+  "Write the file's variables as code to a file on disk: CSS variables (each further mode as a class, such as .dark), the same with a Tailwind 4 theme, Swift for SwiftUI with colors that follow light and dark, or design tokens in the standard's JSON, a file per mode. An alias stays a reference to its variable; a number is in px unless its name or use has no unit",
+  {
+    path: z.string().describe("Absolute path of the file to write, such as /…/src/tokens.css"),
+    format: z.enum(["css", "tailwind", "swift", "tokens"]),
+    collection: z.string().optional().describe("Only the collections whose name contains this text"),
+  },
+  async ({ path, format, collection }) => {
+    // Style Dictionary is big, and few sessions need it
+    const { codeOf } = await import("./variables.js");
+    const { files, collections, modes, variables } = await codeOf(await sendCommandToFigma("export_variables", { collection }, 120000), format);
+    if (variables === 0) throw new NoVariablesError(`The file has no variables of its own${collection ? ` in a collection named like ${JSON.stringify(collection)}` : ""}`);
+    const extension = extname(path);
+    const written = files.map(({ suffix, text }) => ({ text, path: suffix === null ? path : `${path.slice(0, path.length - extension.length)}.${suffix}${extension}` }));
+    await Promise.all(written.map((file) => writeFile(file.path, file.text)));
+    return { content: [{ type: "text" as const, text: `Wrote ${counted(variables, "variable")} of ${counted(collections.length, "collection")} (${collections.join(", ")})${modes.length > 0 ? ` with the modes ${inWords(modes)}` : ""} to ${inWords(written.map((file) => file.path))}` }] };
+  }
+);
+
 tool(
   "run_script",
   "Run a script in the file with Figma's Plugin API, in one call: draw or change a whole screen, lay out many local images, or read just the fields you need of many layers. Use it for anything past a few layers; the other tools take a call per layer. If the script throws, what it did until then stays.",
@@ -3531,14 +3578,69 @@ tool(
   }
 );
 
+tool(
+  "check_design",
+  "Find the texts nobody can read in the screens you drew: printed over another text, cut at the side, or running out of their box. Run it after each drawing and repair what it names; then look at the picture",
+  { nodeIds: z.array(z.string()).min(1).optional().describe("The screens to check, or a page for all its screens (default: the selection)") },
+  async ({ nodeIds }) => {
+    const screens = (await sendCommandToFigma("check_design", { nodeIds }, 120000)) as unknown[];
+    if (screens.length === 0) throw new NothingSelectedError("Nothing is selected in Figma. Give nodeIds, or select a screen");
+    return { content: [{ type: "text" as const, text: reportOf(screens) }] };
+  }
+);
+
+tool(
+  "import_website",
+  "Draw a web page as editable Figma layers: auto layout, real text, pictures, vectors and shadows, tied to the file's own variables and styles where they match. The page opens unseen in the Chrome, Edge or Brave on this computer, signed in nowhere; localhost works too. Each width becomes a frame in a new section. A long page takes a minute or more",
+  {
+    url: z.string().optional().describe("The page's address"),
+    html: z.string().optional().describe("Or a page's HTML"),
+    widths: z.array(z.number().int().min(200).max(4000)).min(1).max(4).optional().describe("The browser's widths in px (default 1440). Under 768 the page loads as on a phone"),
+    selectors: z.array(z.string()).optional().describe("Only these elements, as CSS selectors, each in a frame of its own"),
+    exclude: z.array(z.string()).optional().describe("Elements to leave out, as CSS selectors"),
+    colorScheme: z.enum(["light", "dark"]).optional(),
+    parentId: z.string().optional().describe("A page, section or frame to draw into, instead of a new section"),
+    dryRun: z.boolean().optional().describe("Only say what would be drawn"),
+  },
+  async (page, { signal, sendNotification, _meta }) => {
+    // The importer is big, and few sessions need it
+    const { importWebsite } = await import("./website.js");
+    const progressToken = _meta?.progressToken;
+    const { text, frames } = await importWebsite(page, {
+      runScript: (code, timeoutMs) => sendCommandToFigma("run_script", { code, images: [] }, timeoutMs),
+      ScriptFailure: FigmaCommandError,
+      ports: PORTS,
+      signal,
+      progress: (progress, message) => {
+        if (progressToken === undefined) return;
+        sendNotification({ method: "notifications/progress", params: { progressToken, progress, total: 100, message } })
+          .catch((error: unknown) => logger.warn("Progress not sent", { error: String(error) }));
+      },
+      logger,
+    });
+    // Figma's font can be wider than the page's, and a line more than it had runs into the next text
+    const check = frames.length === 0 ? "" : await sendCommandToFigma("check_design", { nodeIds: frames }, 120000).then(
+      (screens) => `\n${reportOf(screens)}`,
+      // The page is drawn all the same, also by a plugin older than the check
+      (error: unknown) => `\nIts texts weren't checked: ${error instanceof Error ? error.message : String(error)}`
+    );
+    return { content: [{ type: "text" as const, text: `${text}${check}` }] };
+  }
+);
+
+const MENU_ITEM = 'menu item "OpenFigma MCP" of menu 1 of menu item "Development" of menu 1 of menu bar item "Plugins" of menu bar 1';
 // Clicks the plugin's menu item, then gives the screen back. Figma only answers in front, where what the user types lands
-// in it: five seconds, the first two for it to show the file
+// in it: five seconds, the first two for it to show the file, and up to ten more while the file still loads
 const CLICK_PLUGIN = `on run {wasInFront}
   tell application "Figma" to activate
   delay 2
+  repeat 20 times
+    tell application "System Events" to tell process "Figma" to if exists ${MENU_ITEM} then exit repeat
+    delay 0.5
+  end repeat
   set problem to ""
   try
-    tell application "System Events" to tell process "Figma" to click menu item "OpenFigma MCP" of menu 1 of menu item "Development" of menu 1 of menu bar item "Plugins" of menu bar 1
+    tell application "System Events" to tell process "Figma" to click ${MENU_ITEM}
     delay 3
   on error message
     set problem to message
@@ -3546,15 +3648,18 @@ const CLICK_PLUGIN = `on run {wasInFront}
   tell application "System Events" to set frontmost of process wasInFront to true
   if problem is not "" then error problem
 end run`;
-// Asked before the link opens, as Figma comes to the front by itself when it gets one
+// The menu offers the plugin once a file has loaded. From behind that shows only at times, as Figma renews its menu in front
+const IS_OFFERED = `tell application "System Events"
+  if not (exists process "Figma") then return false
+  tell process "Figma" to return exists ${MENU_ITEM}
+end tell`;
 const BEFORE_OPENING = `tell application "System Events" to set wasInFront to name of first process whose frontmost is true
 return {wasInFront, application "Figma" is running}`;
 const FIGMA_LAUNCH_MS = 15_000;
 
-/** Starts the plugin in the file Figma shows, gives the screen back and waits for the file `name` to connect; its name in Figma */
-async function startPlugin(name: string, wasInFront: string): Promise<string> {
+async function askMacOS(script: string, ...args: string[]): Promise<string> {
   try {
-    await run("osascript", ["-e", CLICK_PLUGIN, wasInFront]);
+    return (await run("osascript", ["-e", script, ...args])).stdout.trim();
   } catch (error) {
     const why = error instanceof Error && "stderr" in error ? String(error.stderr).trim() : String(error);
     if (why.includes("assistive access")) {
@@ -3562,23 +3667,41 @@ async function startPlugin(name: string, wasInFront: string): Promise<string> {
     }
     throw new PluginStartError(`Couldn't start the plugin from Figma's menu (Plugins › Development › OpenFigma MCP): ${why}`);
   }
+}
+
+/** Leaves Figma the time to launch, or less when its menu is ready before */
+async function waitForLaunch(): Promise<void> {
+  for (const end = Date.now() + FIGMA_LAUNCH_MS; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, 500))) {
+    if ((await askMacOS(IS_OFFERED)) === "true") return;
+  }
+}
+
+/** Starts the plugin in the file Figma shows, gives the screen back and waits for the file `name` to connect; its name in Figma */
+async function startPlugin(name: string, wasInFront: string): Promise<string> {
+  await askMacOS(CLICK_PLUGIN, wasInFront);
   return waitForFile(name, 3000);
 }
 
 if (process.platform === "darwin") {
   tool(
     "open_file",
-    "Open a Figma file in the Figma desktop app, start the OpenFigma plugin in it and work on it (macOS). Use it when join_channel says the plugin isn't running. It brings Figma to the front for about five seconds; when Figma has to launch first, it takes 20 to 30",
+    "Open a Figma file in the Figma desktop app, start the OpenFigma plugin in it and work on it (macOS). Use it when join_channel says the plugin isn't running. It brings Figma to the front for about five seconds; when Figma has to launch first, it takes 20 seconds or more",
     { link: z.string().regex(/^https:\/\/(www\.)?figma\.com\/(design|file|board)\/\w+/, "not a file's link, such as https://www.figma.com/design/<key>/<name>").describe("The file's link (https://www.figma.com/design/…)") },
     async ({ link }) => {
       const [, , key] = new URL(link).pathname.split("/");
-      const [wasInFront, running] = (await run("osascript", ["-e", BEFORE_OPENING])).stdout.trim().split(", ");
+      const { findPlugin, settingsFile } = await import("./setup.js");
+      const settings = settingsFile();
+      if (settings !== null && existsSync(settings) && findPlugin(settings) === null) {
+        throw new PluginStartError("Figma doesn't have the plugin yet. `npx -y @mishafyi/openfigma-mcp setup` adds it");
+      }
+      // Asked before the link opens, as Figma comes to the front by itself when it gets one
+      const [wasInFront, running] = (await askMacOS(BEFORE_OPENING)).split(", ");
       // Without the link's node-id: Figma would select that layer or page, and a stray Delete key take it away
       await run("open", ["-g", `figma://file/${key}`]);
-      if (running === "false") await new Promise((resolve) => setTimeout(resolve, FIGMA_LAUNCH_MS));
-      // A click can still come too early, as nothing tells from outside when Figma has loaded the file
+      if (running === "false") await waitForLaunch();
+      // A click can still come too early: another open file's menu looks the same
       currentFile = await pRetry(() => startPlugin(nameFrom(link), wasInFront), {
-        retries: 4,
+        retries: 2,
         minTimeout: 1000,
         factor: 1,
         onFailedAttempt: ({ message, attemptNumber, retriesLeft }) =>
@@ -3639,6 +3762,34 @@ async function main() {
   // The SDK doesn't end the process when the session is gone, and the plugin's port would keep it, and itself, taken
   process.stdin.on("end", () => process.exit(0));
   logger.info("OpenFigma MCP server running on stdio");
+}
+
+async function newestVersion(): Promise<string> {
+  const answer = await pRetry(() => fetch("https://registry.npmjs.org/@mishafyi/openfigma-mcp/latest", { signal: AbortSignal.timeout(5000) }), { retries: 1 });
+  return z.object({ version: z.string() }).parse(await answer.json()).version;
+}
+
+// `openfigma-mcp doctor` listens as a server does, and says what keeps an agent from a file
+if (process.argv[2] === "doctor") {
+  const [{ examine }, { agentsHere, isFigmaOpen, settingsFile }] = await Promise.all([import("./doctor.js"), import("./setup.js")]);
+  const { lines, isHealthy } = await examine({
+    version,
+    folder: SAVED_PLUGIN,
+    settings: settingsFile(),
+    newest: newestVersion,
+    agents: agentsHere,
+    listen: async () => {
+      const port = await listenForPlugins();
+      logger.info("Listening for the OpenFigma plugin", { port });
+      return port;
+    },
+    isFigmaOpen,
+    connected: () => [...files.values()],
+    // The plugin asks for new servers every 2 s
+    waitMs: 6000,
+  });
+  console.log(lines.join("\n"));
+  process.exit(isHealthy ? 0 : 1);
 }
 
 // Run the server

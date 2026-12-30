@@ -326,6 +326,10 @@ async function handleCommand(command, params) {
       return await applyStyle(params);
     case "bind_color_variable":
       return await bindColorVariable(params);
+    case "check_design":
+      return await checkDesign(params);
+    case "export_variables":
+      return await exportVariables(params);
     default:
       throw new Error(`Unknown command: ${command}`);
   }
@@ -397,13 +401,16 @@ function hexColor(color) {
   return `#${part(color.r)}${part(color.g)}${part(color.b)}${alpha}`;
 }
 
+/** The local variable collections whose name contains `collection`, or all of them without it */
+async function localCollections(params) {
+  const filter = ((params && params.collection) || "").toLowerCase();
+  return (await figma.variables.getLocalVariableCollectionsAsync()).filter((collection) => collection.name.toLowerCase().includes(filter));
+}
+
 // The local variable collections whose name contains `collection` (all of them without it), each with its modes and
 // each variable's value in every mode: colours as hex, an alias as the name of the variable it points to.
 async function getVariables(params) {
-  const filter = ((params && params.collection) || "").toLowerCase();
-  const collections = (await figma.variables.getLocalVariableCollectionsAsync()).filter((collection) =>
-    collection.name.toLowerCase().includes(filter)
-  );
+  const collections = await localCollections(params);
   const variables = await figma.variables.getLocalVariablesAsync();
   const names = new Map(variables.map((variable) => [variable.id, variable.name]));
   async function shown(value) {
@@ -428,6 +435,38 @@ async function getVariables(params) {
     result.push({ id: collection.id, name: collection.name, modes: collection.modes.map((mode) => mode.name), variables: entries });
   }
   return result;
+}
+
+/** The value a variable ends at in the mode called `mode`, along its aliases; a collection without that mode gives its default one */
+async function finalValue(value, mode) {
+  if (!value || value.type !== "VARIABLE_ALIAS") return value && typeof value === "object" ? hexColor(value) : value;
+  const target = await figma.variables.getVariableByIdAsync(value.id);
+  const collection = target && (await figma.variables.getVariableCollectionByIdAsync(target.variableCollectionId));
+  if (!collection) return null;
+  const same = collection.modes.find((each) => each.name === mode);
+  return finalValue(target.valuesByMode[same ? same.modeId : collection.defaultModeId], mode);
+}
+
+/** The variables as an export needs them: with IDs, as names repeat, and each alias with the value it ends at, as it can lead to a library */
+async function exportVariables(params) {
+  const collections = await localCollections(params);
+  const variables = await figma.variables.getLocalVariablesAsync();
+  return Promise.all(collections.map(async ({ id, name, modes }) => ({
+    name,
+    modes: modes.map((mode) => mode.name),
+    variables: await Promise.all(variables.filter((variable) => variable.variableCollectionId === id).map(async (variable) => ({
+      id: variable.id,
+      name: variable.name,
+      type: variable.resolvedType,
+      description: variable.description,
+      scopes: variable.scopes.slice(),
+      values: await Promise.all(modes.map(async (mode) => {
+        const value = variable.valuesByMode[mode.modeId];
+        const isAlias = Boolean(value) && value.type === "VARIABLE_ALIAS";
+        return Object.assign(isAlias ? { to: value.id } : {}, { value: await finalValue(value, mode.name) });
+      })),
+    }))),
+  })));
 }
 
 async function getSelection() {
@@ -4778,4 +4817,130 @@ async function bindColorVariable(params) {
   node[params.property] =
     index >= 0 ? paints.map((paint, i) => (i === index ? bound : paint)) : [bound].concat(paints);
   return Object.assign(summarize(node), { variable: variable.name });
+}
+
+/** The part two boxes share, or null */
+function sharedBox(a, b) {
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  const width = Math.min(a.x + a.width, b.x + b.width) - x;
+  const height = Math.min(a.y + a.height, b.y + b.height) - y;
+  return width > 0 && height > 0 ? { x, y, width, height } : null;
+}
+
+/** How far a box sticks out of another at the left or the right */
+function sticksOut(box, frame) {
+  return Math.max(frame.x - box.x, box.x + box.width - frame.x - frame.width, 0);
+}
+
+/** The layers one can see, in the order Figma paints them, with the opacity their groups leave them and the frames that cut them */
+function shownLayers(node, opacity, frames) {
+  const own = opacity * (node.opacity === undefined ? 1 : node.opacity);
+  if (!node.visible || own === 0) return [];
+  const inside = node.clipsContent && node.absoluteBoundingBox ? frames.concat(node) : frames;
+  const children = "children" in node ? node.children.flatMap((child) => shownLayers(child, own, inside)) : [];
+  return [{ node, opacity: own, frames }].concat(children);
+}
+
+/** Whether nothing under a layer can be read through it: it has a full color, a picture or glass */
+function isCover({ node, opacity }) {
+  if (node.type === "TEXT" || node.isMask) return false;
+  if ((node.effects || []).some((effect) => effect.visible && (effect.type === "GLASS" || effect.type === "BACKGROUND_BLUR"))) return true;
+  return Array.isArray(node.fills) && node.fills.some((fill) => fill.visible !== false && opacity * (fill.opacity === undefined ? 1 : fill.opacity) > 0.9);
+}
+
+/** Whether a layer has others like it beside it: a row that runs off the screen is meant to be cut there */
+function isInRow(item) {
+  const at = item.absoluteBoundingBox;
+  const beside = item.parent.children.filter((other) => {
+    const box = other.absoluteBoundingBox;
+    if (other === item || other.type !== item.type || !other.visible || !box) return false;
+    return Math.abs(box.height - at.height) < at.height / 5 && Math.abs(box.y - at.y) < at.height / 2 && !sharedBox(at, box);
+  });
+  return beside.length > (item.type === "TEXT" ? 1 : 0);
+}
+
+/** Where a text's letters are, as far as Figma tells: what it renders counts a shadow in, and leaves out what a frame cuts off */
+function inkOf(text) {
+  return (text.effects || []).some((effect) => effect.visible) ? text.absoluteBoundingBox : text.absoluteRenderBounds;
+}
+
+/** How much of a text a frame cuts off at a side: its letters reach the edge and its box goes on. For a badge around it, how much of that */
+function cutOff(text, badge, frame) {
+  const box = text.absoluteBoundingBox;
+  const ink = text.absoluteRenderBounds;
+  const left = ink.x <= frame.x + 1 ? frame.x - box.x : 0;
+  const right = ink.x + ink.width >= frame.x + frame.width - 1 ? box.x + box.width - frame.x - frame.width : 0;
+  return Math.round(Math.max(left, right, badge ? sticksOut(badge, frame) : 0));
+}
+
+/** The box of the badge or button a text stands in: the first layer around it that has a color, if it is much smaller than the frame */
+function badgeOf(text, frame) {
+  for (let item = text.parent; item !== frame; item = item.parent) {
+    if (!Array.isArray(item.fills) || !item.fills.some((fill) => fill.visible !== false)) continue;
+    return item.absoluteBoundingBox.width < frame.absoluteBoundingBox.width / 2 ? item.absoluteBoundingBox : null;
+  }
+  return null;
+}
+
+/** Whether a layer as wide as the frame was moved aside as a whole, as a swipe does with a list's row */
+function isMovedAside(item, frame) {
+  const gap = Math.max(item.x - frame.x, frame.x + frame.width - item.x - item.width);
+  return item.width > frame.width / 2 && gap > frame.width / 7;
+}
+
+/** What is wrong with a text by itself: cut at a side by a frame, or taller than its own box */
+function textProblems({ node, frames }) {
+  const found = { id: node.id, text: node.characters.slice(0, 60) };
+  const taller = /NONE|TRUNCATE/.test(node.textAutoResize) ? Math.round(inkOf(node).height - node.absoluteBoundingBox.height) : 0;
+  const problems = taller > 4 ? [Object.assign({ kind: "taller", px: taller }, found)] : [];
+  const cuts = frames.map((frame) => ({ frame, px: cutOff(node, badgeOf(node, frame), frame.absoluteBoundingBox) })).filter(({ px }) => px > 3);
+  if (cuts.length === 0) return problems;
+  const { frame, px } = cuts[cuts.length - 1];
+  if (/HORIZONTAL|BOTH/.test(frame.overflowDirection)) return problems;
+  for (let item = node; item !== frame; item = item.parent) {
+    const box = item.absoluteBoundingBox;
+    if (box && sticksOut(box, frame.absoluteBoundingBox) > 3 && (isInRow(item) || (item !== node && isMovedAside(box, frame.absoluteBoundingBox)))) return problems;
+  }
+  return problems.concat(Object.assign({ kind: "cut", px, by: { id: frame.id, name: frame.name } }, found));
+}
+
+/** The pairs of texts printed over each other, with nothing between them that hides the lower one */
+function overlaps(layers) {
+  const texts = layers
+    .map((layer, index) => ({ node: layer.node, index, seen: layer.isText && layer.frames.reduce((box, frame) => box && sharedBox(box, frame.absoluteBoundingBox), inkOf(layer.node)) }))
+    .filter(({ seen }) => seen);
+  return texts.flatMap((upper, place) =>
+    texts.slice(0, place).flatMap((lower) => {
+      const shared = sharedBox(upper.seen, lower.seen);
+      const smaller = Math.min(upper.seen.width * upper.seen.height, lower.seen.width * lower.seen.height);
+      if (!shared || shared.width <= 4 || shared.height <= 4 || shared.width * shared.height < 0.15 * smaller) return [];
+      const covered = layers.slice(lower.index + 1, upper.index).some((layer) => {
+        const box = layer.node.absoluteBoundingBox;
+        const hidden = box && sharedBox(box, shared);
+        return hidden && hidden.width * hidden.height > 0.9 * shared.width * shared.height && isCover(layer);
+      });
+      return covered ? [] : [{ kind: "over", id: upper.node.id, text: upper.node.characters.slice(0, 60), over: { id: lower.node.id, text: lower.node.characters.slice(0, 60) } }];
+    })
+  );
+}
+
+/** The texts nobody can read in each screen, or in each layer of a page */
+async function checkDesign(params) {
+  const given = params.nodeIds ? await Promise.all(params.nodeIds.map((id) => figma.getNodeByIdAsync(id))) : figma.currentPage.selection;
+  const missing = given.findIndex((node) => !node);
+  if (missing >= 0) throw new Error(`Node not found with ID: ${params.nodeIds[missing]}`);
+  const screens = [];
+  for (const node of given) {
+    if (node.type === "PAGE") await node.loadAsync();
+    for (const screen of node.type === "PAGE" ? node.children : [node]) {
+      const layers = shownLayers(screen, 1, []).map((layer) =>
+        Object.assign(layer, { isText: layer.node.type === "TEXT" && layer.node.characters.trim() !== "" && Boolean(layer.node.absoluteRenderBounds) })
+      );
+      const texts = layers.filter(({ isText }) => isText);
+      screens.push({ id: screen.id, name: screen.name, texts: texts.length, problems: overlaps(layers).concat(texts.flatMap(textProblems)) });
+      await yieldToUI();
+    }
+  }
+  return screens;
 }

@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@mishafyi/openfigma-mcp@0.8.3"
+        "@mishafyi/openfigma-mcp@0.9.0"
       ]
     }
   }
