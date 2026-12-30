@@ -139,19 +139,15 @@ A release raises the version with `npm version <version> --no-git-tag-version`, 
 files too. Once that is on the public `main`, a GitHub release publishes it: `publish-npm.yml` runs the tests
 and puts `@mishafyi/openfigma-mcp` on npm, `publish-mcp.yml` waits for npm and puts `io.github.mishafyi/openfigma-mcp` on
 the MCP Registry. GitHub
-vouches for the maintainer both times, so no token is kept, once npm knows the workflow (npmjs.com › the package › Settings
-› Trusted Publisher › GitHub Actions: `mishafyi`, the repository, `publish-npm.yml`, allow `npm publish`; then release
-within two days).
+vouches for the maintainer both times (npmjs.com › the package › Settings › Trusted Publisher), so no token is kept.
 
 ```bash
 gh release create v<version> -R mishafyi/OpenFigma-MCP --target main --title "<version>" --notes "<what this release changes>"
 gh run list -R mishafyi/OpenFigma-MCP --limit 4   # both jobs; `gh workflow run publish-npm.yml -R …` runs one again
 ```
 
-Until npm knows the workflow, publish by hand before the release, `npm publish --userconfig ~/.npmrc-publish`: the job leaves
-a version that is on npm alone. npm takes minutes to process an upload: create the release once
-`npm view @mishafyi/openfigma-mcp@<version> version` answers, or the job tries to publish it again and fails. npm ends such tokens in
-January 2027.
+npm takes minutes to process an upload: try the new version with `npx` only once its file on registry.npmjs.org answers.
+
 `agent-plugin/` is what the plugin stores of coding agents take: Claude's directory, Grok Build and Antigravity read the folder,
 `.claude-plugin/marketplace.json` lets Claude Code install it from this repo in one line, and Gemini CLI's gallery reads
 `gemini-extension.json`. `scripts/agent-plugin.ts` writes all of it but the folder's README from `package.json`, the skill and the logo;

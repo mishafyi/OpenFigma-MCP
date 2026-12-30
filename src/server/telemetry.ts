@@ -1,6 +1,6 @@
 /**
- * Anonymous usage events, sent to the project's Google Analytics 4 property over the Measurement Protocol (README,
- * "Usage data"): server_start once a client has connected, tool_call for each call, prompt_get for each prompt and tool_failed for a
+ * Anonymous usage events, sent to the project's Google Analytics 4 property over the Measurement Protocol
+ * (USAGE-DATA.md): server_start once a client has connected, tool_call for each call, prompt_get for each prompt and tool_failed for a
  * failure, never a call's arguments, its result or an error's text, only what kind of failure it was. DO_NOT_TRACK=1 or OPENFIGMA_MCP_TELEMETRY=0 turns them
  * off; OPENFIGMA_MCP_TELEMETRY=internal marks them as the maintainer's own: Google Analytics keeps them, named "Internal
  * Traffic" (its filter stays in testing). The plugin counts its openings in the same stream (src/plugin-ui/analytics.ts).
