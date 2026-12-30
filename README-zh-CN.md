@@ -56,7 +56,7 @@ Figma 官方的 MCP 服务器只能在[其目录中的 30 个应用](https://www
 - **导入网站**：公开页面和 localhost 都可以，变成带自动布局的可编辑图层，最多四种宽度
 - **检查自己画的界面**：找出被截断或相互重叠的文本
 - **编辑**填充、渐变、效果（包括 Liquid Glass）、自动布局、组件属性，并批量修改文本
-- **遵循设计系统**：每个页面的组件及其文档链接，以及 Apple iOS 27 套件和 [Obra 的 shadcn/ui 套件](https://www.figma.com/community/file/1514746685758799870)的指南
+- **遵循设计系统**：每个页面的组件及其文档链接，以及 Apple iOS 27 套件、[Google 的 Material 3 套件](https://www.figma.com/community/file/1035203688168086460)和 [Obra 的 shadcn/ui 套件](https://www.figma.com/community/file/1514746685758799870)的指南
 - **把变量变成代码**：CSS、Tailwind 主题、Swift 或设计令牌，包含所有模式
 - **批注与导出**：Figma 批注、以连接线表示的原型跳转，以及 PNG、JPG、SVG 和 PDF
 - **同时处理多个文件**，每个会话一个

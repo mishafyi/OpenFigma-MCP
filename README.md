@@ -60,7 +60,7 @@ A plugin stops when its file closes, so run it again after reopening the file. O
 - **Bring in a website**, your localhost too, as editable layers with auto layout, at up to four widths
 - **Check its own drawing** for texts that are cut or printed over each other
 - **Edit** fills, gradients, effects (Liquid Glass too), auto layout, component properties, and text in bulk
-- **Follow a design system**: each page's components with their documentation links, and guides to Apple's iOS 27 kit and to [shadcn/ui's by Obra](https://www.figma.com/community/file/1514746685758799870)
+- **Follow a design system**: each page's components with their documentation links, and guides to Apple's iOS 27 kit, [Google's Material 3 kit](https://www.figma.com/community/file/1035203688168086460) and [Obra's shadcn/ui kit](https://www.figma.com/community/file/1514746685758799870)
 - **Turn variables into code**: CSS, a Tailwind theme, Swift, or design tokens, with every mode
 - **Annotate and export**: Figma's annotations, prototype links as connector lines, PNG, JPG, SVG and PDF
 - **Work in several files at once**, one per session
