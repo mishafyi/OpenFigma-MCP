@@ -18,6 +18,11 @@ function sentence(problem: z.infer<typeof Problem>): string {
   return `${named(problem)} runs ${problem.px} px out of its box`;
 }
 
+/** Another font than the page's cuts some pixels off a line. What is cut by more, the page cuts itself, as a line that scrolls sideways */
+const BY_ANOTHER_FONT = 40;
+export const withoutScrolled = (answer: unknown): z.infer<typeof Screens> =>
+  Screens.parse(answer).map((screen) => ({ ...screen, problems: screen.problems.filter((problem) => problem.kind !== "cut" || problem.px <= BY_ANOTHER_FONT) }));
+
 export function reportOf(answer: unknown): string {
   const screens = Screens.parse(answer);
   const broken = screens.filter(({ problems }) => problems.length > 0);

@@ -17,7 +17,8 @@ import { randomUUID } from "crypto";
 import { fileURLToPath } from "url";
 import { promisify } from "util";
 import pRetry, { AbortError } from "p-retry";
-import { reportOf } from "./check.js";
+import { untilSteady } from "./menu.js";
+import { reportOf, withoutScrolled } from "./check.js";
 import { outlineOf } from "./outline.js";
 import { startTelemetry, type TrackTool } from "./telemetry.js";
 import { isOlder } from "./version.js";
@@ -3620,7 +3621,7 @@ tool(
     });
     // Figma's font can be wider than the page's, and a line more than it had runs into the next text
     const check = frames.length === 0 ? "" : await sendCommandToFigma("check_design", { nodeIds: frames }, 120000).then(
-      (screens) => `\n${reportOf(screens)}`,
+      (screens) => `\n${reportOf(withoutScrolled(screens))}`,
       // The page is drawn all the same, also by a plugin older than the check
       (error: unknown) => `\nIts texts weren't checked: ${error instanceof Error ? error.message : String(error)}`
     );
@@ -3629,24 +3630,12 @@ tool(
 );
 
 const MENU_ITEM = 'menu item "OpenFigma MCP" of menu 1 of menu item "Development" of menu 1 of menu bar item "Plugins" of menu bar 1';
-// Clicks the plugin's menu item, then gives the screen back. Figma only answers in front, where what the user types lands
-// in it: five seconds, the first two for it to show the file, and up to ten more while the file still loads
-const CLICK_PLUGIN = `on run {wasInFront}
-  tell application "Figma" to activate
-  delay 2
-  repeat 20 times
-    tell application "System Events" to tell process "Figma" to if exists ${MENU_ITEM} then exit repeat
-    delay 0.5
-  end repeat
-  set problem to ""
-  try
-    tell application "System Events" to tell process "Figma" to click ${MENU_ITEM}
-    delay 3
-  on error message
-    set problem to message
-  end try
+// Figma answers a click only in front, where what the user types lands in it: some six seconds, longer while a big file loads
+const BRING_TO_FRONT = 'tell application "Figma" to activate';
+const CLICK_PLUGIN = `tell application "System Events" to tell process "Figma" to click ${MENU_ITEM}
+delay 3`;
+const GIVE_BACK = `on run {wasInFront}
   tell application "System Events" to set frontmost of process wasInFront to true
-  if problem is not "" then error problem
 end run`;
 // The menu offers the plugin once a file has loaded. From behind that shows only at times, as Figma renews its menu in front
 const IS_OFFERED = `tell application "System Events"
@@ -3672,22 +3661,38 @@ async function askMacOS(script: string, ...args: string[]): Promise<string> {
 /** Leaves Figma the time to launch, or less when its menu is ready before */
 async function waitForLaunch(): Promise<void> {
   for (const end = Date.now() + FIGMA_LAUNCH_MS; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, 500))) {
-    if ((await askMacOS(IS_OFFERED)) === "true") return;
+    if (await isOffered()) return;
   }
 }
 
+const isOffered = async (): Promise<boolean> => (await askMacOS(IS_OFFERED)) === "true";
+
 /** Starts the plugin in the file Figma shows, gives the screen back and waits for the file `name` to connect; its name in Figma */
 async function startPlugin(name: string, wasInFront: string): Promise<string> {
-  await askMacOS(CLICK_PLUGIN, wasInFront);
-  return waitForFile(name, 3000);
+  await askMacOS(BRING_TO_FRONT);
+  try {
+    if (!(await untilSteady(isOffered, 300))) {
+      throw new PluginStartError("Figma's menu doesn't offer the plugin in this file. Start it by hand: Plugins › Development › OpenFigma MCP");
+    }
+    await askMacOS(CLICK_PLUGIN);
+  } finally {
+    await askMacOS(GIVE_BACK, wasInFront);
+  }
+  // A big file takes its time, and a second click meanwhile would break the start
+  return waitForFile(name, 15_000);
 }
 
 if (process.platform === "darwin") {
   tool(
     "open_file",
-    "Open a Figma file in the Figma desktop app, start the OpenFigma plugin in it and work on it (macOS). Use it when join_channel says the plugin isn't running. It brings Figma to the front for about five seconds; when Figma has to launch first, it takes 20 seconds or more",
+    "Open a Figma file in the Figma desktop app, start the OpenFigma plugin in it and work on it (macOS). Use it when join_channel says the plugin isn't running. It brings Figma to the front for some six seconds, longer for a big file or when Figma has to launch first",
     { link: z.string().regex(/^https:\/\/(www\.)?figma\.com\/(design|file|board)\/\w+/, "not a file's link, such as https://www.figma.com/design/<key>/<name>").describe("The file's link (https://www.figma.com/design/…)") },
     async ({ link }) => {
+      const open = findFile(nameFrom(link));
+      if (open) {
+        currentFile = open.fileName;
+        return { content: [{ type: "text" as const, text: `Working on ${currentFile}` }] };
+      }
       const [, , key] = new URL(link).pathname.split("/");
       const { findPlugin, settingsFile } = await import("./setup.js");
       const settings = settingsFile();
@@ -3699,9 +3704,9 @@ if (process.platform === "darwin") {
       // Without the link's node-id: Figma would select that layer or page, and a stray Delete key take it away
       await run("open", ["-g", `figma://file/${key}`]);
       if (running === "false") await waitForLaunch();
-      // A click can still come too early: another open file's menu looks the same
+      // Once more, in case the click was lost: another open file's menu looks the same
       currentFile = await pRetry(() => startPlugin(nameFrom(link), wasInFront), {
-        retries: 2,
+        retries: 1,
         minTimeout: 1000,
         factor: 1,
         onFailedAttempt: ({ message, attemptNumber, retriesLeft }) =>
@@ -3786,7 +3791,7 @@ if (process.argv[2] === "doctor") {
     isFigmaOpen,
     connected: () => [...files.values()],
     // The plugin asks for new servers every 2 s
-    waitMs: 6000,
+    waitMs: 15_000,
   });
   console.log(lines.join("\n"));
   process.exit(isHealthy ? 0 : 1);

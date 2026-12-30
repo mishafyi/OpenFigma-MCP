@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { untilSteady } from "./menu.js";
 
 const SERVER = fileURLToPath(new URL("./server.ts", import.meta.url));
 
@@ -22,3 +23,16 @@ test.if(process.platform === "darwin")("open_file takes a file's link and no oth
     await client.close();
   }
 }, 20000);
+
+// Seen in Figma on December 30: the last file's menu for two seconds, none while the file loaded, then its own
+test("the plugin's menu item counts once it has stayed, not while Figma still shows the last file's", async () => {
+  const menu = [true, true, true, true, false, false, false, true, true, true, true, true, true, true];
+  let looks = 0;
+  expect(await untilSteady(async () => menu[looks++] ?? false, 0)).toBe(true);
+  expect(looks).toBe(13);
+});
+
+test("a menu that never settles is given up", async () => {
+  let looks = 0;
+  expect(await untilSteady(async () => looks++ % 2 === 0, 0)).toBe(false);
+});

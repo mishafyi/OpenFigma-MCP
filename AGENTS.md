@@ -92,7 +92,9 @@ start without it (`KitsFolderMissingError`), and names it in its MCP instruction
 - **Reading writes nothing**: never paint a layer to show that it is being read. A write to `fills` or `strokes` cuts off its
   color style and makes an override in an instance, also when the old value is put back.
 - **What Figma says a text renders** (`absoluteRenderBounds`) counts its shadow in and leaves out what a frame cuts off.
-- **Menus**: Figma renews its menu bar only in front, so `open_file` waits there for the plugin's item.
+- **Menus**: Figma renews its menu bar only in front, so `open_file` waits there until the plugin's item has stayed (`menu.ts`): a file
+  that opens shows the last one's menu first. A second click while the plugin starts leaves Figma unable to start it in that file
+  until its tab is closed ("Cannot create two CppVm objects at the same time", in Figma's plugin console).
 - **Node 18** is the oldest that runs this: it has no global `crypto`. Try a build with it, all of `bun test` runs on Bun.
 - **Zod validation**: All tool parameters are validated with Zod schemas.
 

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { reportOf } from "./check.js";
+import { reportOf, withoutScrolled } from "./check.js";
 import { sessionWithFigma } from "./fake-figma.js";
 
 const fine = { id: "1:1", name: "Map", texts: 12, problems: [] };
@@ -19,6 +19,12 @@ test("each problem names its layers, and the screens without one are only counte
   "Three lines" #2:10 runs 40 px out of its box
 No text is cut or printed over another in the other 1 of 2 screens`);
   expect(reportOf([fine])).toBe("No text is cut or printed over another: 1 screen, 12 texts");
+});
+
+test("in an imported page, a line cut by far is the page's own: it scrolls sideways there", () => {
+  const cut = (id: string, px: number) => ({ kind: "cut", id, text: "npx shadcn add button", px, by: { id: "3:1", name: "Command" } });
+  const page = { id: "3:0", name: "Page", texts: 9, problems: [cut("3:2", 117), cut("3:3", 6), { kind: "taller", id: "3:4", text: "Title", px: 60 }] };
+  expect(withoutScrolled([page])[0]?.problems.map(({ id }) => id)).toEqual(["3:3", "3:4"]);
 });
 
 test("check_design hands the screens to the plugin and says what it found", async () => {

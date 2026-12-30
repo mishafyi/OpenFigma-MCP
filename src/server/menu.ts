@@ -1,0 +1,16 @@
+const STEADY = 6;
+const MOST_LOOKS = 60;
+
+/**
+ * Looks every `everyMs` whether Figma's menu offers the plugin, until it has six times in a row; false when it never settles.
+ * A file that opens shows the last file's menu for a moment and none while it loads. A click then starts the plugin in a file
+ * that isn't ready, and the next one leaves Figma unable to start it there again ("Cannot create two CppVm objects").
+ */
+export async function untilSteady(offered: () => Promise<boolean>, everyMs: number): Promise<boolean> {
+  for (let looks = 0, seen = 0; looks < MOST_LOOKS; looks += 1) {
+    seen = (await offered()) ? seen + 1 : 0;
+    if (seen === STEADY) return true;
+    await new Promise((resolve) => setTimeout(resolve, everyMs));
+  }
+  return false;
+}
