@@ -10,7 +10,7 @@
 [![Node.js](https://img.shields.io/node/v/@mishafyi/openfigma-mcp?style=flat-square&logo=nodedotjs&logoColor=white&label=Node.js&color=339933)](https://nodejs.org/en/download)
 [![MIT](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
 
-<img src="https://cdn.jsdelivr.net/gh/mishafyi/OpenFigma-MCP@main/assets/banner.png" alt="请智能体绘制三个应用界面，OpenFigma MCP 在 Figma 中画出它们，插件窗口已打开" width="1200" />
+<img src="https://raw.githubusercontent.com/mishafyi/OpenFigma-MCP/main/assets/banner.png" alt="请智能体绘制三个应用界面，OpenFigma MCP 在 Figma 中画出它们，插件窗口已打开" width="1200" />
 
 </div>
 

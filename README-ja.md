@@ -10,7 +10,7 @@
 [![Node.js](https://img.shields.io/node/v/@mishafyi/openfigma-mcp?style=flat-square&logo=nodedotjs&logoColor=white&label=Node.js&color=339933)](https://nodejs.org/en/download)
 [![MIT](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
 
-<img src="https://cdn.jsdelivr.net/gh/mishafyi/OpenFigma-MCP@main/assets/banner.png" alt="エージェントに 3 つのアプリ画面を頼むと、OpenFigma MCP が Figma に描く様子。プラグインのウィンドウも表示" width="1200" />
+<img src="https://raw.githubusercontent.com/mishafyi/OpenFigma-MCP/main/assets/banner.png" alt="エージェントに 3 つのアプリ画面を頼むと、OpenFigma MCP が Figma に描く様子。プラグインのウィンドウも表示" width="1200" />
 
 </div>
 

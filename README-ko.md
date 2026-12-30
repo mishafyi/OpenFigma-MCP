@@ -10,7 +10,7 @@
 [![Node.js](https://img.shields.io/node/v/@mishafyi/openfigma-mcp?style=flat-square&logo=nodedotjs&logoColor=white&label=Node.js&color=339933)](https://nodejs.org/en/download)
 [![MIT](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
 
-<img src="https://cdn.jsdelivr.net/gh/mishafyi/OpenFigma-MCP@main/assets/banner.png" alt="에이전트에게 앱 화면 세 개를 부탁하자 OpenFigma MCP가 Figma에 그리는 모습과 플러그인 창" width="1200" />
+<img src="https://raw.githubusercontent.com/mishafyi/OpenFigma-MCP/main/assets/banner.png" alt="에이전트에게 앱 화면 세 개를 부탁하자 OpenFigma MCP가 Figma에 그리는 모습과 플러그인 창" width="1200" />
 
 </div>
 
