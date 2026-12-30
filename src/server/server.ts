@@ -19,6 +19,7 @@ import { promisify } from "util";
 import pRetry, { AbortError } from "p-retry";
 import { untilSteady } from "./menu.js";
 import { reportOf, withoutScrolled } from "./check.js";
+import { type Schema, withNumbers } from "./numbers.js";
 import { outlineOf } from "./outline.js";
 import { startTelemetry, type TrackTool } from "./telemetry.js";
 import { isOlder } from "./version.js";
@@ -170,10 +171,17 @@ const READS = /^(get|read|scan|check)_|^(export_node_as_image|join_channel)$/;
 
 // server.tool with each call counted (telemetry.ts). The SDK's overloads can't be forwarded with their types; every one
 // takes the name first and the handler last.
-const tool = ((name: string, ...rest: unknown[]) =>
-  (server.tool as (...args: unknown[]) => RegisteredTool).call(
+const shapes = new Map<string, z.ZodRawShape>();
+const tool = ((name: string, ...rest: unknown[]) => {
+  shapes.set(name, rest[1] as z.ZodRawShape);
+  return (server.tool as (...args: unknown[]) => RegisteredTool).call(
     server, name, ...rest.slice(0, -1), ...(READS.test(name) ? [{ readOnlyHint: true }] : []), trackTool(name, rest.at(-1) as Parameters<TrackTool>[1])
-  )) as typeof server.tool;
+  );
+}) as typeof server.tool;
+const schemaOf = (name: string): Schema | undefined => {
+  const shape = shapes.get(name);
+  return shape && (z.toJSONSchema(z.object(shape)) as Schema);
+};
 
 // Document Info Tool
 tool(
@@ -3763,7 +3771,7 @@ async function main() {
 
   // Start the MCP server with stdio transport
   server.server.oninitialized = started;
-  await server.connect(watch(new StdioServerTransport()));
+  await server.connect(watch(withNumbers(new StdioServerTransport(), schemaOf)));
   // The SDK doesn't end the process when the session is gone, and the plugin's port would keep it, and itself, taken
   process.stdin.on("end", () => process.exit(0));
   logger.info("OpenFigma MCP server running on stdio");

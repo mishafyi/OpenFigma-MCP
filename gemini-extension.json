@@ -1,7 +1,7 @@
 {
   "name": "openfigma",
-  "version": "0.9.2",
-  "description": "Your agent reads and edits the Figma files you have open: it builds code from a design, draws whole screens, and changes texts, styles and variables. No API key, no monthly limit.",
+  "version": "0.9.3",
+  "description": "Claude Code, Cursor or any AI agent reads and edits your Figma files, with no monthly limit",
   "mcpServers": {
     "openfigma": {
       "command": "npx",

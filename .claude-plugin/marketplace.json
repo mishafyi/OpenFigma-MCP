@@ -3,12 +3,12 @@
   "owner": {
     "name": "MishaFYI"
   },
-  "description": "Your agent reads and edits the Figma files you have open: it builds code from a design, draws whole screens, and changes texts, styles and variables. No API key, no monthly limit.",
+  "description": "Claude Code, Cursor or any AI agent reads and edits your Figma files, with no monthly limit",
   "plugins": [
     {
       "name": "openfigma",
       "source": "./agent-plugin",
-      "description": "Your agent reads and edits the Figma files you have open: it builds code from a design, draws whole screens, and changes texts, styles and variables. No API key, no monthly limit."
+      "description": "Claude Code, Cursor or any AI agent reads and edits your Figma files, with no monthly limit"
     }
   ]
 }
