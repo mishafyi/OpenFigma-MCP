@@ -19,6 +19,8 @@ only the [30 apps of its catalog](https://www.figma.com/mcp-catalog/), with [20 
 
 ## Quick start
 
+<img src="https://raw.githubusercontent.com/mishafyi/OpenFigma-MCP/main/assets/setup.gif" alt="A 20-second film of the setup: one command, the plugin started from Figma's menu, three app screens drawn by an agent, and the button that starts the plugin next time" width="800" />
+
 1. **Set it up.** Quit Figma, then:
 
    ```bash
@@ -27,7 +29,8 @@ only the [30 apps of its catalog](https://www.figma.com/mcp-catalog/), with [20 
 
    This puts the plugin into Figma and the server into your coding agents.
 
-2. **Run the plugin** in your file: **Plugins → Development → OpenFigma MCP**
+2. **Start the plugin** in your file: the Figma logo, then **Plugins → Development → OpenFigma MCP**. Next time you open
+   the file, press **Start OpenFigma MCP** on the right, with nothing selected.
 
 3. **Ask your agent**, with the file's link:
 
@@ -115,8 +118,8 @@ Agent session ←(stdio)→ MCP server, first free port from 3155 to 3164 ←(We
 Each session starts its own server, up to ten at a time, and the plugin finds them all by itself. `join_channel` ties a
 session to a file by its link or name. Server and plugin talk only on your computer, with no relay in between.
 
-A plugin stops when its file closes, so run it again after reopening the file. On a Mac your agent can do that with
-`open_file`, once you allow its app in System Settings › Privacy & Security › Accessibility.
+A plugin stops when its file closes. On a Mac your agent can start it again with `open_file`, once you allow its app in System
+Settings › Privacy & Security › Accessibility (System & App Protection Override since macOS 27.3).
 
 </details>
 

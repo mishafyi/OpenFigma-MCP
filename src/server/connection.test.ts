@@ -46,6 +46,7 @@ test("when the plugin is gone, the answer says how to start it, on every system"
   let text = "before answering";
   while (text.includes("before answering")) [{ text }] = (await client.callTool({ name: "get_node_info", arguments: { nodeId: "1:1" } })).content as [{ text: string }];
   expect(text).toContain("each time the file is opened");
+  expect(text).toContain("Start OpenFigma MCP");
   expect(text).toContain("Plugins › Development › OpenFigma MCP");
   expect(text).toContain("npx -y @mishafyi/openfigma-mcp setup");
 });

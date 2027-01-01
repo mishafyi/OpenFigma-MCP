@@ -18,6 +18,8 @@
 
 ## 快速开始
 
+<img src="https://raw.githubusercontent.com/mishafyi/OpenFigma-MCP/main/assets/setup.gif" alt="20 秒的安装演示：运行一条命令，从 Figma 菜单启动插件，智能体画出三个应用界面，下次点一个按钮即可启动插件" width="800" />
+
 1. **安装。** 先退出 Figma，然后运行：
 
    ```bash
@@ -26,7 +28,7 @@
 
    它会把插件加入 Figma，并把服务器加入你的编程智能体。
 
-2. 在文件中**运行插件**：**Plugins → Development → OpenFigma MCP**
+2. 在文件中**启动插件**：点击 Figma 图标，然后选择 **Plugins → Development → OpenFigma MCP**。下次打开文件时，不选中任何内容，点击右侧的 **Start OpenFigma MCP** 即可。
 
 3. 附上文件链接，**向智能体提出要求**：
 
@@ -112,7 +114,7 @@
 
 每个会话都会启动自己的服务器（最多同时十个），插件会自动找到它们。`join_channel` 通过链接或名称把会话与文件关联。服务器与插件只在你的电脑上通信，中间没有中继。
 
-文件关闭后插件就会停止，重新打开文件后请再运行一次。在 Mac 上，只要在“系统设置 › 隐私与安全性 › 辅助功能”中允许智能体所在的应用，智能体就能用 `open_file` 自行完成。
+文件关闭后插件就会停止。在 Mac 上，只要在“系统设置 › 隐私与安全性 › 辅助功能”（macOS 27.3 起为“系统与App保护覆盖”）中允许智能体所在的应用，智能体就能用 `open_file` 重新启动它。
 
 </details>
 

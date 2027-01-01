@@ -8,6 +8,12 @@
     "figma",
     "figjam"
   ],
+  "relaunchButtons": [
+    {
+      "command": "start",
+      "name": "Start OpenFigma MCP"
+    }
+  ],
   "permissions": [],
   "networkAccess": {
     "allowedDomains": [

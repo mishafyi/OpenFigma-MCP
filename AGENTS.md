@@ -61,6 +61,8 @@ Figma has no wildcard for ports. `code.js` is **not built**: Figma runs it as it
 from `src/plugin-ui/`, and both are committed: change the source, then `bun run build:plugin` (a test fails on a stale
 window). It is drawn with `@create-figma-plugin/ui`, Preact components in Figma's own style, on the color variables of
 `themeColors`, so it follows Figma's light, dark and FigJam themes: take a part from the library before writing one.
+`relaunchButtons` and `setRelaunchData` on the document put **Start OpenFigma MCP** on the right of a design file while nothing is
+selected, Figma's one way to start a plugin in development without its menu. It is saved in the file; FigJam has none for a document.
 Saving `code.js` or `ui.html` while the plugin runs makes Figma reload it, and it reconnects by itself. Users run it from
 `~/OpenFigma plugin`, where `openfigma-mcp plugin` saves it; each server brings an older folder up to date as it starts
 (`updateSavedPlugin`, by the folder's `version` file), so a fix in `code.js` reaches them with the server. `ui.html` also sends
@@ -93,7 +95,9 @@ start without it (`KitsFolderMissingError`), and names it in its MCP instruction
   color style and makes an override in an instance, also when the old value is put back.
 - **What Figma says a text renders** (`absoluteRenderBounds`) counts its shadow in and leaves out what a frame cuts off.
 - **Menus**: Figma renews its menu bar only in front, so `open_file` waits there until the plugin's item has stayed (`menu.ts`): a file
-  that opens shows the last one's menu first. A second click while the plugin starts leaves Figma unable to start it in that file
+  that opens shows the last one's menu first. The item is looked up by the plugin's name alone, as Figma translates "Development" and, in
+  Japanese and Korean, "Plugins" (the language is the account's: a change in `settings.json` is undone at the start). What the user types
+  while Figma is in front lands in the design and can keep the plugin from starting, so `open_file` first waits until nobody types. A second click while the plugin starts leaves Figma unable to start it in that file
   until its tab is closed ("Cannot create two CppVm objects at the same time", in Figma's plugin console).
 - **Node 18** is the oldest that runs this: it has no global `crypto`. Try a build with it, all of `bun test` runs on Bun.
 - **Zod validation**: All tool parameters are validated with Zod schemas.
@@ -121,6 +125,11 @@ start without it (`KitsFolderMissingError`), and names it in its MCP instruction
 `assets/banner.html` is the README's banner and GitHub's social preview (Settings › Social preview), `assets/plugin-window.html` the
 plugin's real window with stand-in sessions, light and dark. The command that renders each is in its first lines. After a change to
 `src/plugin-ui/`, render both again.
+
+`assets/setup.gif` is the setup film of the READMEs: recorded and cut with [OpenScreen](https://github.com/getopenscreen/openscreen), then set
+with Remotion in a window under titles in the banner's type. The GIF comes from the MP4 by ffmpeg with one palette for the whole film
+(`palettegen=stats_mode=full`, `paletteuse=dither=bayer:bayer_scale=5`): in OpenScreen's own GIF photos turn violet. Record it again when the
+menu, the button or what `setup` prints changes.
 
 ## Publishing (maintainers)
 

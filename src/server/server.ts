@@ -2994,7 +2994,7 @@ function handlePluginMessage(socket: WebSocket, message: PluginMessage): void {
 }
 
 /** For whoever has no plugin running: many take the server alone, or start the plugin once and open the file again later */
-const HOW_TO_START = `The plugin has to be started each time the file is opened: in the Figma desktop app, Plugins › Development › OpenFigma MCP${
+const HOW_TO_START = `The plugin has to be started each time the file is opened: in the Figma desktop app, by the button “Start OpenFigma MCP” on the right if it has run in this file before, or by Plugins › Development › OpenFigma MCP${
   process.platform === "darwin" ? " (open_file does that)" : ""}. If that menu doesn't have it, close Figma and run \`npx -y @mishafyi/openfigma-mcp setup\``;
 
 async function waitForFile(name: string, timeoutMs: number): Promise<string> {
@@ -3673,7 +3673,7 @@ async function askMacOS(script: string, ...args: string[]): Promise<string> {
   } catch (error) {
     const why = error instanceof Error && "stderr" in error ? String(error.stderr).trim() : String(error);
     if (why.includes("assistive access")) {
-      throw new AbortError(new PluginStartError("macOS doesn't let this session click Figma's menu. Turn on the app it runs in under System Settings › Privacy & Security › Accessibility, or start the plugin by hand: Plugins › Development › OpenFigma MCP."));
+      throw new AbortError(new PluginStartError("macOS doesn't let this session click Figma's menu. Turn on the app it runs in under System Settings › Privacy & Security › Accessibility (System & App Protection Override since macOS 27.3), or start the plugin by hand: Plugins › Development › OpenFigma MCP."));
     }
     throw new PluginStartError(`Couldn't start the plugin from Figma's menu (Plugins › Development › OpenFigma MCP): ${why}`);
   }

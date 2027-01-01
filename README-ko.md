@@ -18,6 +18,8 @@ Figma 데스크톱 앱용 플러그인과 에이전트용 서버입니다. API �
 
 ## 빠른 시작
 
+<img src="https://raw.githubusercontent.com/mishafyi/OpenFigma-MCP/main/assets/setup.gif" alt="설정 과정을 담은 20초 영상: 명령 하나를 실행하고, Figma 메뉴에서 플러그인을 시작하고, 에이전트가 앱 화면 세 개를 그리고, 다음에는 버튼 하나로 플러그인을 시작하는 모습" width="800" />
+
 1. **설정합니다.** Figma를 종료한 뒤 실행하세요.
 
    ```bash
@@ -26,7 +28,7 @@ Figma 데스크톱 앱용 플러그인과 에이전트용 서버입니다. API �
 
    플러그인을 Figma에, 서버를 코딩 에이전트에 추가합니다.
 
-2. 파일에서 **플러그인을 실행합니다**: **Plugins → Development → OpenFigma MCP**
+2. 파일에서 **플러그인을 시작합니다**: Figma 로고를 누르고 **Plugins → Development → OpenFigma MCP**. 다음에 파일을 열면 아무것도 선택하지 않은 상태에서 오른쪽의 **Start OpenFigma MCP**를 누르세요.
 
 3. 파일 링크와 함께 **에이전트에게 부탁합니다.**
 
@@ -112,7 +114,7 @@ Claude Code에서는 `claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma
 
 세션마다 자체 서버가 시작되고(동시에 최대 10개) 플러그인이 모두 스스로 찾습니다. `join_channel`이 링크나 이름으로 세션을 파일에 연결합니다. 서버와 플러그인은 내 컴퓨터 안에서만 통신하며 릴레이가 없습니다.
 
-플러그인은 파일을 닫으면 멈추므로 다시 열면 한 번 더 실행하세요. Mac에서는 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용에서 에이전트의 앱을 허용하면 에이전트가 `open_file`로 직접 실행할 수 있습니다.
+플러그인은 파일을 닫으면 멈춥니다. Mac에서는 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용(macOS 27.3부터 ‘시스템 및 앱 보호 기능 오버라이드’)에서 에이전트의 앱을 허용하면 에이전트가 `open_file`로 다시 시작할 수 있습니다.
 
 </details>
 

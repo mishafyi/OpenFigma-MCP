@@ -74,6 +74,16 @@ async function sendProgressUpdate(
 const UI_WIDTH = 280;
 figma.showUI(__html__, { width: UI_WIDTH, height: 165, themeColors: true });
 
+// Figma shows this button on the right while nothing is selected: one click starts the plugin when the file is opened again.
+// It is saved in the file, so it's written once. FigJam has no such button, and a file one may only view takes none.
+if (figma.editorType === "figma") {
+  try {
+    if (!("start" in figma.root.getRelaunchData())) figma.root.setRelaunchData({ start: "Connects this file to your AI agent" });
+  } catch (e) {
+    console.error("no start button in this file:", e);
+  }
+}
+
 // The random ID the window counts its opening by, or null once the user has turned that off (the About tab)
 const COUNT_OFF = "countOpeningsOff";
 (async () => {

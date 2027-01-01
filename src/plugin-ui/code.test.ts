@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { plugin } from "./fake-plugin.js";
 
 test("set_layout_sizing sizes a text layer, and passes on what Figma refuses", async () => {
@@ -144,4 +145,34 @@ test("export_variables follows each alias to its value, in its own mode, also in
     { name: "Theme", modes: ["Light", "Dark"], variables: [{ id: "v2", values: [{ to: "v1", value: "#ff0000" }, { to: "v9", value: "#800000" }] }] },
   ] });
   expect(await run("export_variables", { collection: "raw" })).toMatchObject({ result: [{ name: "Raw" }] });
+});
+
+const MANIFEST = JSON.parse(readFileSync(new URL("../plugin/manifest.json", import.meta.url), "utf8")) as { relaunchButtons?: { command: string }[] };
+
+/** Runs the plugin in one file `times` times; what it wrote into the file for Figma's start button */
+function buttonsWritten(editorType: string, times: number): Record<string, string>[] {
+  const written: Record<string, string>[] = [];
+  const root = { name: "My app", getRelaunchData: () => written.at(-1) ?? {}, setRelaunchData: (data: Record<string, string>) => void written.push(data) };
+  for (let run = 0; run < times; run++) plugin({}, {}, { editorType, root });
+  return written;
+}
+
+test("a design file the plugin ran in keeps a button that starts it again, written once", () => {
+  const written = buttonsWritten("figma", 2);
+  expect(written).toHaveLength(1);
+  // Figma shows only a command that its manifest names
+  expect(Object.keys(written[0])).toEqual((MANIFEST.relaunchButtons ?? []).map(({ command }) => command));
+});
+
+test("FigJam, which has no such button, gets none", () => {
+  expect(buttonsWritten("figjam", 1)).toEqual([]);
+});
+
+test("in a file that can't be changed the plugin starts all the same", () => {
+  const root = { name: "My app", getRelaunchData: () => ({}), setRelaunchData: () => { throw new Error("in read-only mode"); } };
+  const log = spyOn(console, "error").mockImplementation(() => undefined);
+  const { sent } = plugin({}, {}, { editorType: "figma", root, on: (event: string, listener: (run: object) => void) => event === "run" && listener({}) });
+  expect(log).toHaveBeenCalledWith("no start button in this file:", new Error("in read-only mode"));
+  log.mockRestore();
+  expect(sent).toContainEqual({ type: "auto-connect", fileName: "My app" });
 });
