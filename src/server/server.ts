@@ -17,7 +17,7 @@ import { randomUUID } from "crypto";
 import { fileURLToPath } from "url";
 import { promisify } from "util";
 import pRetry, { AbortError } from "p-retry";
-import { untilSteady } from "./menu.js";
+import { untilSteady, untilStill } from "./menu.js";
 import { reportOf, withoutScrolled } from "./check.js";
 import { type Schema, withNumbers } from "./numbers.js";
 import { outlineOf } from "./outline.js";
@@ -2993,13 +2993,17 @@ function handlePluginMessage(socket: WebSocket, message: PluginMessage): void {
   } else request.resolve(message.result);
 }
 
+/** For whoever has no plugin running: many take the server alone, or start the plugin once and open the file again later */
+const HOW_TO_START = `The plugin has to be started each time the file is opened: in the Figma desktop app, Plugins › Development › OpenFigma MCP${
+  process.platform === "darwin" ? " (open_file does that)" : ""}. If that menu doesn't have it, close Figma and run \`npx -y @mishafyi/openfigma-mcp setup\``;
+
 async function waitForFile(name: string, timeoutMs: number): Promise<string> {
   for (let waited = 0; ; waited += 250) {
     const file = findFile(name);
     if (file) return file.fileName;
     if (waited >= timeoutMs) {
       throw new FigmaFileNotConnectedError(
-        `The OpenFigma plugin isn't running in a file named ${JSON.stringify(name)}. Connected files: ${connectedFiles()}`
+        `The OpenFigma plugin isn't running in a file named ${JSON.stringify(name)}. Connected files: ${connectedFiles()}. ${HOW_TO_START}`
       );
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -3016,7 +3020,7 @@ function sendCommandToFigma(
     const file = currentFile ? findFile(currentFile) : null;
     if (!file) {
       reject(new FigmaFileNotConnectedError(currentFile
-        ? `The OpenFigma plugin in ${JSON.stringify(currentFile)} isn't connected. Connected files: ${connectedFiles()}`
+        ? `The OpenFigma plugin in ${JSON.stringify(currentFile)} isn't connected. Connected files: ${connectedFiles()}. ${HOW_TO_START}`
         : `Choose a file with join_channel first. Connected files: ${connectedFiles()}`));
       return;
     }
@@ -3637,19 +3641,28 @@ tool(
   }
 );
 
-const MENU_ITEM = 'menu item "OpenFigma MCP" of menu 1 of menu item "Development" of menu 1 of menu bar item "Plugins" of menu bar 1';
+// The plugin's item, two menus deep: "Plugins › Development" in English, translated where Figma speaks another language
+const FIND_ITEM = `on pluginItem()
+  tell application "System Events" to tell process "Figma"
+    repeat with perMenu in (get menu items of menu 1 of menu items of menu 1 of menu bar items of menu bar 1 whose name is "OpenFigma MCP")
+      repeat with perEntry in perMenu
+        if (count of perEntry) > 0 then return item 1 of perEntry
+      end repeat
+    end repeat
+  end tell
+  return missing value
+end pluginItem
+`;
 // Figma answers a click only in front, where what the user types lands in it: some six seconds, longer while a big file loads
 const BRING_TO_FRONT = 'tell application "Figma" to activate';
-const CLICK_PLUGIN = `tell application "System Events" to tell process "Figma" to click ${MENU_ITEM}
+const CLICK_PLUGIN = `${FIND_ITEM}tell application "System Events" to click (my pluginItem())
 delay 3`;
 const GIVE_BACK = `on run {wasInFront}
   tell application "System Events" to set frontmost of process wasInFront to true
 end run`;
 // The menu offers the plugin once a file has loaded. From behind that shows only at times, as Figma renews its menu in front
-const IS_OFFERED = `tell application "System Events"
-  if not (exists process "Figma") then return false
-  tell process "Figma" to return exists ${MENU_ITEM}
-end tell`;
+const IS_OFFERED = `${FIND_ITEM}tell application "System Events" to set isRunning to exists process "Figma"
+return isRunning and pluginItem() is not missing value`;
 const BEFORE_OPENING = `tell application "System Events" to set wasInFront to name of first process whose frontmost is true
 return {wasInFront, application "Figma" is running}`;
 const FIGMA_LAUNCH_MS = 15_000;
@@ -3673,10 +3686,14 @@ async function waitForLaunch(): Promise<void> {
   }
 }
 
+/** How long nobody has touched keyboard or mouse, which macOS counts in nanoseconds */
+const idleMs = async (): Promise<number> => Number(/"HIDIdleTime" = (\d+)/.exec((await run("ioreg", ["-c", "IOHIDSystem"])).stdout)?.[1]) / 1e6;
+
 const isOffered = async (): Promise<boolean> => (await askMacOS(IS_OFFERED)) === "true";
 
 /** Starts the plugin in the file Figma shows, gives the screen back and waits for the file `name` to connect; its name in Figma */
 async function startPlugin(name: string, wasInFront: string): Promise<string> {
+  await untilStill(idleMs, { stillMs: 1500, mostMs: 10_000, everyMs: 200 });
   await askMacOS(BRING_TO_FRONT);
   try {
     if (!(await untilSteady(isOffered, 300))) {
@@ -3693,7 +3710,7 @@ async function startPlugin(name: string, wasInFront: string): Promise<string> {
 if (process.platform === "darwin") {
   tool(
     "open_file",
-    "Open a Figma file in the Figma desktop app, start the OpenFigma plugin in it and work on it (macOS). Use it when join_channel says the plugin isn't running. It brings Figma to the front for some six seconds, longer for a big file or when Figma has to launch first",
+    "Open a Figma file in the Figma desktop app, start the OpenFigma plugin in it and work on it (macOS). Use it when join_channel says the plugin isn't running. Once nobody types, it brings Figma to the front for some six seconds, longer for a big file or when Figma has to launch first: ask the user to leave keyboard and mouse alone meanwhile",
     { link: z.string().regex(/^https:\/\/(www\.)?figma\.com\/(design|file|board)\/\w+/, "not a file's link, such as https://www.figma.com/design/<key>/<name>").describe("The file's link (https://www.figma.com/design/…)") },
     async ({ link }) => {
       const open = findFile(nameFrom(link));
@@ -3744,13 +3761,12 @@ tool(
         ],
       };
     } catch (error) {
-      const hint = error instanceof FigmaFileNotConnectedError && process.platform === "darwin" ? ". open_file opens the file and starts the plugin" : "";
       return {
         isError: true,
         content: [
           {
             type: "text",
-            text: `Error joining channel: ${error instanceof Error ? error.message : String(error)}${hint}`,
+            text: `Error joining channel: ${error instanceof Error ? error.message : String(error)}`,
           },
         ],
       };

@@ -14,3 +14,11 @@ export async function untilSteady(offered: () => Promise<boolean>, everyMs: numb
   }
   return false;
 }
+
+/**
+ * Waits until nobody has touched keyboard or mouse for `stillMs`, at most `mostMs`. What is typed while Figma is in front
+ * lands in the design, and the plugin may not start.
+ */
+export async function untilStill(idleMs: () => Promise<number>, { stillMs, mostMs, everyMs }: { stillMs: number; mostMs: number; everyMs: number }): Promise<void> {
+  for (const end = Date.now() + mostMs; (await idleMs()) < stillMs && Date.now() < end; ) await new Promise((resolve) => setTimeout(resolve, everyMs));
+}

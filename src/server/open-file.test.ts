@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { untilSteady } from "./menu.js";
+import { untilSteady, untilStill } from "./menu.js";
 
 const SERVER = fileURLToPath(new URL("./server.ts", import.meta.url));
 
@@ -35,4 +35,15 @@ test("the plugin's menu item counts once it has stayed, not while Figma still sh
 test("a menu that never settles is given up", async () => {
   let looks = 0;
   expect(await untilSteady(async () => looks++ % 2 === 0, 0)).toBe(false);
+});
+
+// Seen on January 1: keys typed while Figma was in front switched its tool, and the plugin didn't start
+test("Figma comes to the front once nobody has touched keyboard or mouse for a moment, or has for too long", async () => {
+  const idle = [40, 900, 30, 400, 1600, 5];
+  let looks = 0;
+  await untilStill(async () => idle[looks++] ?? 0, { stillMs: 1500, mostMs: 10_000, everyMs: 0 });
+  expect(looks).toBe(5);
+  looks = 0;
+  await untilStill(async () => (looks++, 0), { stillMs: 1500, mostMs: 30, everyMs: 5 });
+  expect(looks).toBeGreaterThan(1);
 });

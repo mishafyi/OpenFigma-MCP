@@ -35,6 +35,21 @@ test("a web page can't pose as the plugin: only the Figma app is let in", async 
   expect(await greeting(FIGMA)).toContain('"server":"openfigma"');
 });
 
+test("when the plugin is gone, the answer says how to start it, on every system", async () => {
+  const socket = new WebSocket(`ws://localhost:${port}`, { headers: { "User-Agent": FIGMA, Origin: "null" } } as unknown as string[]);
+  await new Promise<void>((resolve) => { socket.onmessage = () => (socket.send(JSON.stringify({ type: "file", fileName: "Shop" })), resolve()); });
+  await client.callTool({ name: "join_channel", arguments: { channel: "Shop" } });
+  const gone = new Promise((resolve) => { socket.onclose = resolve; });
+  socket.close();
+  await gone;
+  // The server may still hear of the end, and says so to the command it cost
+  let text = "before answering";
+  while (text.includes("before answering")) [{ text }] = (await client.callTool({ name: "get_node_info", arguments: { nodeId: "1:1" } })).content as [{ text: string }];
+  expect(text).toContain("each time the file is opened");
+  expect(text).toContain("Plugins › Development › OpenFigma MCP");
+  expect(text).toContain("npx -y @mishafyi/openfigma-mcp setup");
+});
+
 test("the tools that only read say so, and no other", async () => {
   const { tools } = await client.listTools();
   expect(tools.filter((tool) => tool.annotations?.readOnlyHint).map((tool) => tool.name).sort()).toEqual([
