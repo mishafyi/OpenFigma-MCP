@@ -564,6 +564,16 @@ function styleNames(node, exported) {
   return names.length > 0 ? Object.fromEntries(names) : null;
 }
 
+// A paint or a gradient's stop, of a fill or a border: its colour as hex, without what only points elsewhere
+function trimmedPaint(paint) {
+  const trimmed = Object.assign({}, paint);
+  delete trimmed.boundVariables;
+  delete trimmed.imageRef;
+  if (trimmed.color) trimmed.color = rgbaToHex(trimmed.color);
+  if (trimmed.gradientStops) trimmed.gradientStops = trimmed.gradientStops.map(trimmedPaint);
+  return trimmed;
+}
+
 function filterFigmaNode(node, exported) {
   var filtered = {
     id: node.id,
@@ -572,41 +582,11 @@ function filterFigmaNode(node, exported) {
   };
 
   if (node.fills && node.fills.length > 0) {
-    filtered.fills = node.fills.map((fill) => {
-      var processedFill = Object.assign({}, fill);
-      delete processedFill.boundVariables;
-      delete processedFill.imageRef;
-
-      if (processedFill.gradientStops) {
-        processedFill.gradientStops = processedFill.gradientStops.map(
-          (stop) => {
-            var processedStop = Object.assign({}, stop);
-            if (processedStop.color) {
-              processedStop.color = rgbaToHex(processedStop.color);
-            }
-            delete processedStop.boundVariables;
-            return processedStop;
-          }
-        );
-      }
-
-      if (processedFill.color) {
-        processedFill.color = rgbaToHex(processedFill.color);
-      }
-
-      return processedFill;
-    });
+    filtered.fills = node.fills.map(trimmedPaint);
   }
 
   if (node.strokes && node.strokes.length > 0) {
-    filtered.strokes = node.strokes.map((stroke) => {
-      var processedStroke = Object.assign({}, stroke);
-      delete processedStroke.boundVariables;
-      if (processedStroke.color) {
-        processedStroke.color = rgbaToHex(processedStroke.color);
-      }
-      return processedStroke;
-    });
+    filtered.strokes = node.strokes.map(trimmedPaint);
     for (const key of [node.individualStrokeWeights ? "individualStrokeWeights" : "strokeWeight", "strokeAlign", "strokeDashes"]) {
       if (node[key] !== undefined) filtered[key] = node[key];
     }

@@ -34,6 +34,15 @@ export interface Host {
 
 export class ImportError extends Error {}
 
+/** An address as a browser takes it without its scheme: http for this computer and its network, https for all others */
+export function withScheme(url: string): string {
+  const address = url.trim();
+  // "localhost:3000" alone would be read as an address of the scheme "localhost"
+  if (/^[a-z][a-z\d+.-]*:\/\//i.test(address)) return address;
+  const isNear = /^(localhost|[\w-]+\.local|\d+(\.\d+){3}|\[[\da-f:]+\])([:/]|$)/i.test(address);
+  return `${isNear ? "http" : "https"}://${address}`;
+}
+
 /** figma-console-mcp 2.5.2 takes two lines set solid for one, by their height alone, and flattens the heading (keepOneLine in its plugin-scripts.ts) */
 const mended = (code: string): string =>
   code.replace("op.rel.h <= size * 2.2", 'op.rel.h <= (op.runs[0].lh.unit === "PIXELS" ? op.runs[0].lh.value * 1.5 : size * 2.2)');
@@ -72,7 +81,7 @@ export async function importWebsite({ widths, parentId, ...page }: Page, { runSc
     },
   };
   const answer = Answer.parse(await runImport(
-    { ...page, ...(widths ? { viewports: widths.map((width) => ({ width })) } : {}), ...(parentId ? { placement: { parentId } } : {}) },
+    { ...page, ...(page.url ? { url: withScheme(page.url) } : {}), ...(widths ? { viewports: widths.map((width) => ({ width })) } : {}), ...(parentId ? { placement: { parentId } } : {}) },
     {
       mode: "local",
       getDesktopConnector: async () => connector,

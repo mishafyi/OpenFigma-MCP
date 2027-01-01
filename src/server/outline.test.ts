@@ -52,6 +52,10 @@ test("a text layer named by its text says it once", () => {
   expect(outlineOf([text("Title", "Start of route")])).toBe('text "Title" #4:1 40×20 · "Start of route"');
 });
 
+test("a text Figma gives no size for says what it has", () => {
+  expect(outlineOf([{ id: "5:1", name: "Title", type: "TEXT", ...box(0, 0, 40, 20), characters: "Mixed", style: { fontFamily: "Inter", fontStyle: "Bold" } }])).toBe('text "Title" #5:1 40×20 · "Mixed" · Inter Bold');
+});
+
 test("gradients, pictures, several radii and strokes of single sides are said in short", () => {
   const layer = {
     id: "2:1", name: "Hero", type: "RECTANGLE", ...box(0, 0, 10, 10), rectangleCornerRadii: [8, 8, 0, 0], individualStrokeWeights: { top: 0, right: 0, bottom: 1, left: 0 }, strokeAlign: "OUTSIDE",

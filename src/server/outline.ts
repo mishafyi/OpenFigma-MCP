@@ -155,7 +155,7 @@ function facts(layer: Layer, docs: Set<string>): readonly string[] {
     from ? component(from) : "",
     link ? `docs ${link}` : "",
     isText && !isNamedByText(layer) ? JSON.stringify(layer.characters ?? "") : "",
-    isText && style ? [`${style.fontSize}${style.lineHeightPx ? `/${round(style.lineHeightPx)}` : ""}`, style.fontFamily, style.fontStyle].filter(Boolean).join(" ") : "",
+    isText && style ? [style.fontSize ? `${style.fontSize}${style.lineHeightPx ? `/${round(style.lineHeightPx)}` : ""}` : "", style.fontFamily, style.fontStyle].filter(Boolean).join(" ") : "",
     ...new Set((layer.textStyles ?? []).map(({ name }) => name)),
     layer.layout?.layoutMode ? frameOf(layer.layout) : layer.inferredLayout?.layoutMode ? `like a ${frameOf(layer.inferredLayout)}` : "",
     fill ? `fill ${fill}${named(layer, "fill")}` : "",

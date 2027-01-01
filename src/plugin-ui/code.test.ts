@@ -92,6 +92,19 @@ test("a layer's details hold its borders, side by side when they differ, and how
   expect(await run("get_node_info", { nodeId: "1:3" })).toMatchObject({ type: "command-result", result: { id: "1:3", name: "Icon", type: "VECTOR", fills: [{ type: "SOLID", color: "#ff0000" }] } });
 });
 
+test("a border's paint is read as a fill's: a gradient's colors as hex, and nothing that only points elsewhere", async () => {
+  const gradient = {
+    type: "GRADIENT_LINEAR", blendMode: "NORMAL", boundVariables: {},
+    gradientStops: [{ position: 0, color: { r: 1, g: 0.5, b: 0, a: 1 }, boundVariables: {} }, { position: 1, color: { r: 0, g: 0, b: 0, a: 0 } }],
+  };
+  const rest = { id: "1:1", name: "Card", type: "FRAME", fills: [gradient], strokes: [gradient], strokeWeight: 1, children: [] };
+  const { run } = plugin({ "1:1": { ...rest, exportAsync: async () => ({ document: rest }) } });
+  const read = { type: "GRADIENT_LINEAR", blendMode: "NORMAL", gradientStops: [{ position: 0, color: "#ff8000" }, { position: 1, color: "#00000000" }] };
+  const { result } = (await run("get_node_info", { nodeId: "1:1" })) as unknown as { result: Record<string, unknown> };
+  expect(result["fills"]).toEqual([read]);
+  expect(result["strokes"]).toEqual([read]);
+});
+
 test("a page Figma can't load while it is covered asks for Figma, not for the network", async () => {
   const { run } = plugin({ get "9:9"(): object { throw new Error("Unable to establish connection to Figma after 10 seconds. Please check your internet connection."); } });
   expect((await run("get_node_info", { nodeId: "9:9" }))?.error).toContain("bring Figma to the front");

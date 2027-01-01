@@ -1,7 +1,7 @@
 {
   "name": "openfigma",
   "displayName": "OpenFigma",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "description": "Claude Code, Cursor or any AI agent reads and edits your Figma files, with no monthly limit",
   "author": {
     "name": "MishaFYI",
