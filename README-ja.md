@@ -83,7 +83,7 @@ Figma デスクトップアプリ用のプラグインと、エージェント�
 
 `npx -y @mishafyi/openfigma-mcp setup claude-code` のように名前を付けると、そのエージェントだけを設定します。
 
-**プラグイン**: `npx -y @mishafyi/openfigma-mcp plugin` を実行すると、ホームフォルダの `OpenFigma plugin` に保存されます。Figma デスクトップアプリでファイルを開き、**Plugins → Development → Import plugin from manifest…** から、そのフォルダの `manifest.json` を選びます。その後の更新はサーバーが自動で行います。
+**プラグイン**: Figma を終了してから `npx -y @mishafyi/openfigma-mcp plugin` を実行すると、Figma に追加されます。その後の更新はサーバーが自動で行います。Figma が開いている間は、ホームフォルダの `OpenFigma plugin` に保存されるだけです。その場合は Figma デスクトップアプリでファイルを開き、**Plugins → Development → Import plugin from manifest…** から、そのフォルダの `manifest.json` を選びます。
 
 [![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=OpenFigma-MCP&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBtaXNoYWZ5aS9vcGVuZmlnbWEtbWNwIl19)
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-VS_Code?style=flat-square&label=Install%20Server&color=0098FF)](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522OpenFigma-MCP%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540mishafyi%252Fopenfigma-mcp%2522%255D%257D)
@@ -112,7 +112,7 @@ Claude Code では `claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-m
 エージェントのセッション ←(stdio)→ MCP サーバー（3155〜3164 の最初の空きポート） ←(WebSocket)→ Figma プラグイン（開いているファイルごとに 1 つ）
 ```
 
-セッションごとに専用のサーバーが起動し（同時に 10 個まで）、プラグインがすべてを自動で見つけます。`join_channel` がリンクまたは名前でセッションとファイルを結びます。サーバーとプラグインの通信はあなたのコンピュータ内だけで行われ、リレーはありません。
+セッションごとに専用のサーバーが起動し、初めて Figma を使うときにポートを 1 つ取ります。そのため、セッションはいくつでも開いておけ、同時に Figma を使えるのは 10 個までです。プラグインはそれらを自動で見つけます。`join_channel` がリンクまたは名前でセッションとファイルを結びます。サーバーとプラグインの通信はあなたのコンピュータ内だけで行われ、リレーはありません。
 
 プラグインはファイルを閉じると止まります。Mac では、システム設定 › プライバシーとセキュリティ › アクセシビリティ（macOS 27.3 からは「システムとアプリの保護の上書き」）でエージェントのアプリを許可すれば、エージェントが `open_file` で起動し直せます。
 

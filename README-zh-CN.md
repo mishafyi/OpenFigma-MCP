@@ -83,7 +83,7 @@
 
 `npx -y @mishafyi/openfigma-mcp setup claude-code` 这样写上名称，就只设置该智能体。
 
-**插件**：运行 `npx -y @mishafyi/openfigma-mcp plugin`，它会保存到用户主目录的 `OpenFigma plugin` 文件夹。在 Figma 桌面应用中打开文件，选择 **Plugins → Development → Import plugin from manifest…**，然后选中该文件夹里的 `manifest.json`。之后由服务器自动更新。
+**插件**：退出 Figma 后运行 `npx -y @mishafyi/openfigma-mcp plugin`，它会添加到 Figma 中，之后由服务器自动更新。如果 Figma 正在运行，该命令只会把插件保存到用户主目录的 `OpenFigma plugin` 文件夹：此时在 Figma 桌面应用中打开文件，选择 **Plugins → Development → Import plugin from manifest…**，然后选中该文件夹里的 `manifest.json`。
 
 [![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=OpenFigma-MCP&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBtaXNoYWZ5aS9vcGVuZmlnbWEtbWNwIl19)
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-VS_Code?style=flat-square&label=Install%20Server&color=0098FF)](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522OpenFigma-MCP%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540mishafyi%252Fopenfigma-mcp%2522%255D%257D)
@@ -112,7 +112,7 @@
 智能体会话 ←(stdio)→ MCP 服务器，使用 3155 到 3164 中第一个空闲端口 ←(WebSocket)→ Figma 插件，每个打开的文件一个
 ```
 
-每个会话都会启动自己的服务器（最多同时十个），插件会自动找到它们。`join_channel` 通过链接或名称把会话与文件关联。服务器与插件只在你的电脑上通信，中间没有中继。
+每个会话都会启动自己的服务器，第一次使用 Figma 时才占用一个端口。因此可以打开任意多个会话，其中最多十个能同时使用 Figma，插件会自动找到它们。`join_channel` 通过链接或名称把会话与文件关联。服务器与插件只在你的电脑上通信，中间没有中继。
 
 文件关闭后插件就会停止。在 Mac 上，只要在“系统设置 › 隐私与安全性 › 辅助功能”（macOS 27.3 起为“系统与App保护覆盖”）中允许智能体所在的应用，智能体就能用 `open_file` 重新启动它。
 

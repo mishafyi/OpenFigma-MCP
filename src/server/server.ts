@@ -17,6 +17,7 @@ import { randomUUID } from "crypto";
 import { fileURLToPath } from "url";
 import { promisify } from "util";
 import pRetry, { AbortError } from "p-retry";
+import { PORTS } from "../ports.js";
 import { untilSteady, untilStill } from "./menu.js";
 import { reportOf, withoutScrolled } from "./check.js";
 import { type Schema, withNumbers } from "./numbers.js";
@@ -75,10 +76,6 @@ const logger = {
   error: (message: string, fields?: Record<string, unknown>) => writeLog("ERROR", message, fields),
   log: (message: string, fields?: Record<string, unknown>) => writeLog("LOG", message, fields),
 };
-
-// Each server (one per Claude Code session or script) listens on the first free port in this range, so sessions work
-// independently; the Figma plugin connects to every port that answers. The plugin's manifest.json lists the same ports.
-const PORTS = Array.from({ length: 10 }, (_, i) => 3155 + i);
 
 class NoFreePortError extends Error {}
 class FigmaFileNotConnectedError extends Error {}
@@ -2933,7 +2930,32 @@ async function listenForPlugins(): Promise<number> {
       if ((error as NodeJS.ErrnoException).code !== "EADDRINUSE") throw error;
     }
   }
-  throw new NoFreePortError(`Ports ${PORTS[0]}–${PORTS[PORTS.length - 1]} are all taken by other OpenFigma servers`);
+  throw new NoFreePortError(
+    `Ports ${PORTS[0]}–${PORTS[PORTS.length - 1]} are all taken by other OpenFigma servers. End an agent session that used Figma, then try again`
+  );
+}
+
+// The port is taken at the first call that needs Figma: there are ten, and most open sessions never use it
+let listening: Promise<number> | null = null; // since when
+function listen(): Promise<number> {
+  listening ??= listenForPlugins().then(
+    (port) => {
+      logger.info("Listening for the OpenFigma plugin", { port });
+      return Date.now();
+    },
+    (error: unknown) => {
+      // Another session may end and leave its port to the next call
+      listening = null;
+      throw error;
+    }
+  );
+  return listening;
+}
+
+// A plugin that runs already needs a moment to find a server that has just started to listen: it looks every 2 s
+async function letPluginsConnect(isEnough: () => boolean): Promise<void> {
+  const since = await listen();
+  while (!isEnough() && Date.now() < since + 3000) await new Promise((resolve) => setTimeout(resolve, 250));
 }
 
 function acceptPlugin(socket: WebSocket): void {
@@ -2998,6 +3020,7 @@ const HOW_TO_START = `The plugin has to be started each time the file is opened:
   process.platform === "darwin" ? " (open_file does that)" : ""}. If that menu doesn't have it, close Figma and run \`npx -y @mishafyi/openfigma-mcp setup\``;
 
 async function waitForFile(name: string, timeoutMs: number): Promise<string> {
+  await listen();
   for (let waited = 0; ; waited += 250) {
     const file = findFile(name);
     if (file) return file.fileName;
@@ -3011,20 +3034,22 @@ async function waitForFile(name: string, timeoutMs: number): Promise<string> {
 }
 
 // Function to send commands to Figma
-function sendCommandToFigma(
+async function sendCommandToFigma(
   command: FigmaCommand,
   params: unknown = {},
   timeoutMs: number = 30000
 ): Promise<unknown> {
+  if (!currentFile) {
+    await letPluginsConnect(() => false);
+    throw new FigmaFileNotConnectedError(`Choose a file with join_channel first. Connected files: ${connectedFiles()}`);
+  }
+  const file = findFile(currentFile);
+  if (!file) {
+    throw new FigmaFileNotConnectedError(
+      `The OpenFigma plugin in ${JSON.stringify(currentFile)} isn't connected. Connected files: ${connectedFiles()}. ${HOW_TO_START}`
+    );
+  }
   return new Promise((resolve, reject) => {
-    const file = currentFile ? findFile(currentFile) : null;
-    if (!file) {
-      reject(new FigmaFileNotConnectedError(currentFile
-        ? `The OpenFigma plugin in ${JSON.stringify(currentFile)} isn't connected. Connected files: ${connectedFiles()}. ${HOW_TO_START}`
-        : `Choose a file with join_channel first. Connected files: ${connectedFiles()}`));
-      return;
-    }
-
     const id = randomUUID();
     const timeout = setTimeout(() => {
       if (!pendingRequests.delete(id)) return;
@@ -3713,6 +3738,7 @@ if (process.platform === "darwin") {
     "Open a Figma file in the Figma desktop app, start the OpenFigma plugin in it and work on it (macOS). Use it when join_channel says the plugin isn't running. Once nobody types, it brings Figma to the front for some six seconds, longer for a big file or when Figma has to launch first: ask the user to leave keyboard and mouse alone meanwhile",
     { link: z.string().regex(/^https:\/\/(www\.)?figma\.com\/(design|file|board)\/\w+/, "not a file's link, such as https://www.figma.com/design/<key>/<name>").describe("The file's link (https://www.figma.com/design/…)") },
     async ({ link }) => {
+      await letPluginsConnect(() => findFile(nameFrom(link)) !== null);
       const open = findFile(nameFrom(link));
       if (open) {
         currentFile = open.fileName;
@@ -3776,8 +3802,6 @@ tool(
 
 // Start the server
 async function main() {
-  const port = await listenForPlugins();
-  logger.info("Listening for the OpenFigma plugin", { port });
   try {
     updateSavedPlugin();
   } catch (error) {

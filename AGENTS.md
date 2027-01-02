@@ -27,15 +27,17 @@ bun scripts/check-design-system.ts <file link> [check name …]  # Check the des
 
 `check-design-system.ts` needs the plugin running in a copy of Apple's iOS and iPadOS 27 kit; it works in a scratch frame
 and puts back every link it changes. There is no other test suite besides `bun test`, and no linter.
+Its servers and its window meet on other ports (`src/server/test-ports.ts`), away from the sessions and the plugin on the computer.
 
 ## Architecture
 
 ### MCP Server (`src/server/server.ts`)
-Implements MCP via `@modelcontextprotocol/sdk`: 72 tools and six prompts, over stdio to its agent. On start it
-listens on the first free port in `PORTS` (3155–3164), so each agent session has its own server and port. Plugins
-connect and announce their file; `join_channel` picks the file by its name, taken from its link, and each command goes
-to that file's plugin with a UUID, tracked in `pendingRequests` until the plugin answers on the same connection. Only the
-Figma app may connect (`isFigma`, by its user agent), as any web page on the computer reaches the port too.
+Implements MCP via `@modelcontextprotocol/sdk`: 72 tools and six prompts, over stdio to its agent. At the first call that
+needs Figma it listens on the first free port in `PORTS` (3155–3164, `src/ports.ts`), so each session that uses Figma has a
+port of its own, and the others take none. Plugins connect and announce their file; `join_channel` picks the file by its
+name, taken from its link, and each command goes to that file's plugin with a UUID, tracked in `pendingRequests` until the
+plugin answers on the same connection. Only the Figma app may connect (`isFigma`, by its user agent), as any web page on the
+computer reaches the port too.
 
 What is more than a command to the plugin has a file of its own beside it: `outline.ts` (`get_outline`: get_node_info's answer,
 one line per layer), `check.ts` (`check_design`'s words; the check itself is `checkDesign` in `code.js`), `variables.ts`

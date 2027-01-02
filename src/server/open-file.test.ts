@@ -1,15 +1,14 @@
 import { expect, test } from "bun:test";
-import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { SERVER } from "./fake-figma.js";
 import { untilSteady, untilStill } from "./menu.js";
 
-const SERVER = fileURLToPath(new URL("./server.ts", import.meta.url));
 
 // By the schema alone: a call that got through would start Figma
 test.if(process.platform === "darwin")("open_file takes a file's link and no other page of Figma's", async () => {
   const client = new Client({ name: "open-file-test", version: "1.0.0" });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [SERVER], env: { OPENFIGMA_MCP_TELEMETRY: "0" }, stderr: "ignore" }));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: SERVER, env: { OPENFIGMA_MCP_TELEMETRY: "0" }, stderr: "ignore" }));
   try {
     const tool = (await client.listTools()).tools.find(({ name }) => name === "open_file");
     const { pattern } = tool?.inputSchema.properties?.link as { pattern: string };

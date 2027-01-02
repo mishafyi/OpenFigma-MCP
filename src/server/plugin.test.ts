@@ -3,15 +3,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SERVER } from "./fake-figma.js";
 
-const SERVER = fileURLToPath(new URL("./server.ts", import.meta.url));
 const PLUGIN = fileURLToPath(new URL("../plugin", import.meta.url));
 
 test("`openfigma-mcp plugin` saves the plugin in the home folder, and again to update it", () => {
   const home = mkdtempSync(join(tmpdir(), "openfigma-"));
   try {
     for (const run of ["first", "second"]) {
-      const { exitCode, stdout } = Bun.spawnSync([process.execPath, SERVER, "plugin"], { env: { ...process.env, HOME: home, USERPROFILE: home, OPENFIGMA_MCP_TELEMETRY: "0" } });
+      const { exitCode, stdout } = Bun.spawnSync([process.execPath, ...SERVER, "plugin"], { env: { ...process.env, HOME: home, USERPROFILE: home, OPENFIGMA_MCP_TELEMETRY: "0" } });
       expect(exitCode, run).toBe(0);
       expect(stdout.toString()).toContain(join(home, "OpenFigma plugin", "manifest.json"));
       for (const file of ["manifest.json", "code.js", "ui.html"]) {
@@ -25,7 +25,7 @@ test("`openfigma-mcp plugin` saves the plugin in the home folder, and again to u
 
 /** Starts a server with `home` as the home folder, and ends it once it runs */
 async function session(home: string): Promise<void> {
-  const server = Bun.spawn([process.execPath, SERVER], { env: { ...process.env, HOME: home, USERPROFILE: home, OPENFIGMA_MCP_TELEMETRY: "0" }, stdin: "pipe", stdout: "ignore", stderr: "pipe" });
+  const server = Bun.spawn([process.execPath, ...SERVER], { env: { ...process.env, HOME: home, USERPROFILE: home, OPENFIGMA_MCP_TELEMETRY: "0" }, stdin: "pipe", stdout: "ignore", stderr: "pipe" });
   const log = server.stderr.getReader();
   for (let started = ""; !started.includes("running on stdio"); ) started += new TextDecoder().decode((await log.read()).value);
   server.stdin.end();

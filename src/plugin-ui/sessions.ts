@@ -1,8 +1,7 @@
+import { PORTS } from "../ports";
 import { setClientId } from "./analytics";
 
-// Each OpenFigma MCP server (one per Claude Code session or script) listens on its own port in this range. The plugin
-// connects to every one that answers and tells it which file it runs in; manifest.json lists the same ports.
-const PORTS = Array.from({ length: 10 }, (_, i) => 3155 + i);
+// The plugin connects to every server that answers on these ports and tells it which file it runs in
 const RETRY_MS = 2000;
 
 interface Progress {

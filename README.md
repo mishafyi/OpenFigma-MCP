@@ -84,9 +84,9 @@ Six prompts guide longer jobs: `design_strategy`, `read_design_strategy`, `text_
 
 `npx -y @mishafyi/openfigma-mcp setup claude-code` sets up one agent alone.
 
-**The plugin**: `npx -y @mishafyi/openfigma-mcp plugin` saves it in the folder `OpenFigma plugin` in your home folder. In the Figma desktop app,
-open a file, choose **Plugins → Development → Import plugin from manifest…** and pick `manifest.json` in that folder. From then on the server
-updates it.
+**The plugin**: quit Figma, then `npx -y @mishafyi/openfigma-mcp plugin` puts it there. From then on the server updates it. While Figma is
+open, the command only saves it in the folder `OpenFigma plugin` in your home folder: in a file in the Figma desktop app, choose
+**Plugins → Development → Import plugin from manifest…** and pick `manifest.json` in that folder.
 
 [![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=OpenFigma-MCP&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBtaXNoYWZ5aS9vcGVuZmlnbWEtbWNwIl19)
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-VS_Code?style=flat-square&label=Install%20Server&color=0098FF)](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522OpenFigma-MCP%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540mishafyi%252Fopenfigma-mcp%2522%255D%257D)
@@ -115,8 +115,9 @@ In Claude Code, run `claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma-
 Agent session ←(stdio)→ MCP server, first free port from 3155 to 3164 ←(WebSocket)→ Figma plugin, one per open file
 ```
 
-Each session starts its own server, up to ten at a time, and the plugin finds them all by itself. `join_channel` ties a
-session to a file by its link or name. Server and plugin talk only on your computer, with no relay in between.
+Each session starts its own server, which takes a port at its first call to Figma. So you can have any number of sessions
+open, and ten of them can use Figma at a time. The plugin finds them by itself, and `join_channel` ties a session to a file
+by its link or name. Server and plugin talk only on your computer, with no relay in between.
 
 A plugin stops when its file closes. On a Mac your agent can start it again with `open_file`, once you allow its app in System
 Settings › Privacy & Security › Accessibility (System & App Protection Override since macOS 27.3).

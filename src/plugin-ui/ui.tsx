@@ -23,7 +23,7 @@ class WindowMarkupError extends Error {}
 
 function statusText({ paused, sessions, activity }: Connection): string {
   if (paused) return "Paused. No session can reach this file.";
-  if (sessions.length === 0) return "No Claude Code session is using OpenFigma yet. Sessions show up here as they start.";
+  if (sessions.length === 0) return "No session is using Figma yet. One shows up here as soon as your agent needs it.";
   return activity ?? `${sessions.length} ${sessions.length === 1 ? "session" : "sessions"} can edit this file`;
 }
 
@@ -85,7 +85,7 @@ function AboutTab({ counting }: Connection): JSX.Element {
           <Bold>How to use</Bold>
         </Text>
         <Text>1. Add the OpenFigma MCP server to Claude Code.</Text>
-        <Text>2. Run this plugin in the file. It connects to every running session by itself.</Text>
+        <Text>2. Run this plugin in the file. It finds your agent's sessions by itself.</Text>
         <Text>3. Give your agent this file’s link, or its name.</Text>
         <Toggle value={counting === true} disabled={counting === null} onValueChange={countOpenings}>
           <Text>Count my openings of this plugin anonymously in Google Analytics. Nothing else is sent.</Text>

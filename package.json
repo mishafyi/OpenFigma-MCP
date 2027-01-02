@@ -1,7 +1,7 @@
 {
   "name": "@mishafyi/openfigma-mcp",
   "description": "Claude Code, Cursor or any AI agent reads and edits your Figma files, with no monthly limit",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "module": "dist/server.js",
   "main": "dist/server.js",
   "bin": {

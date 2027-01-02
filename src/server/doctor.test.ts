@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { examine, type Patient } from "./doctor.js";
-import { FIGMA } from "./fake-figma.js";
+import { FIGMA, portIn, SERVER } from "./fake-figma.js";
 import { addPlugin } from "./setup.js";
 
 let folder = "";
@@ -64,10 +64,10 @@ test("an older saved plugin and one Figma doesn't have are found, and npm out of
 });
 
 test("`openfigma-mcp doctor` listens as a server does and hears the plugin", async () => {
-  const run = Bun.spawn([process.execPath, new URL("./server.ts", import.meta.url).pathname.replaceAll("%20", " "), "doctor"], { env: { ...process.env, HOME: folder, USERPROFILE: folder, OPENFIGMA_MCP_TELEMETRY: "0" }, stdout: "pipe", stderr: "pipe" });
+  const run = Bun.spawn([process.execPath, ...SERVER, "doctor"], { env: { ...process.env, HOME: folder, USERPROFILE: folder, OPENFIGMA_MCP_TELEMETRY: "0" }, stdout: "pipe", stderr: "pipe" });
   let port = "";
   for await (const chunk of run.stderr) {
-    port = /\b31[56]\d\b/.exec(new TextDecoder().decode(chunk))?.[0] ?? "";
+    port = portIn(new TextDecoder().decode(chunk));
     if (port) break;
   }
   const socket = new WebSocket(`ws://localhost:${port}`, { headers: { "User-Agent": FIGMA } } as unknown as string[]);

@@ -1,10 +1,9 @@
 import { expect, test } from "bun:test";
-import { fileURLToPath } from "node:url";
+import { SERVER } from "./fake-figma.js";
 
-const SERVER = fileURLToPath(new URL("./server.ts", import.meta.url));
 
 test("the server ends with its session, so a closed session doesn't keep a port", async () => {
-  const server = Bun.spawn([process.execPath, SERVER], { env: { ...process.env, OPENFIGMA_MCP_TELEMETRY: "0" }, stdin: "pipe", stdout: "ignore", stderr: "pipe" });
+  const server = Bun.spawn([process.execPath, ...SERVER], { env: { ...process.env, OPENFIGMA_MCP_TELEMETRY: "0" }, stdin: "pipe", stdout: "ignore", stderr: "pipe" });
   try {
     const log = server.stderr.getReader();
     let started = "";

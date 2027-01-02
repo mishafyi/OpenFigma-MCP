@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { SERVER } from "./fake-figma.js";
 import { addPlugin, findPlugin, PLUGIN_ID, type Settings } from "./setup.js";
 
 let folder = "";
@@ -50,7 +51,7 @@ test("the plugin's ID in its manifest is the one setup writes", () => {
 
 /** Runs `openfigma-mcp <command>` with `home` as the home folder */
 async function command(home: string, ...args: string[]): Promise<{ text: string; exitCode: number }> {
-  const run = Bun.spawn([process.execPath, new URL("./server.ts", import.meta.url).pathname.replaceAll("%20", " "), ...args], { env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: "", CLAUDE_CONFIG_DIR: "", OPENFIGMA_MCP_TELEMETRY: "0" }, stdout: "pipe", stderr: "ignore" });
+  const run = Bun.spawn([process.execPath, ...SERVER, ...args], { env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: "", CLAUDE_CONFIG_DIR: "", OPENFIGMA_MCP_TELEMETRY: "0" }, stdout: "pipe", stderr: "ignore" });
   return { text: await new Response(run.stdout).text(), exitCode: await run.exited };
 }
 const isFigmaOpen = Bun.spawnSync(["pgrep", "-x", "Figma"]).exitCode === 0;

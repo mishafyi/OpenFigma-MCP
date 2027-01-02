@@ -83,7 +83,7 @@ Figma 데스크톱 앱용 플러그인과 에이전트용 서버입니다. API �
 
 `npx -y @mishafyi/openfigma-mcp setup claude-code`처럼 이름을 붙이면 그 에이전트만 설정합니다.
 
-**플러그인**: `npx -y @mishafyi/openfigma-mcp plugin`을 실행하면 홈 폴더의 `OpenFigma plugin`에 저장됩니다. Figma 데스크톱 앱에서 파일을 열고 **Plugins → Development → Import plugin from manifest…** 를 선택한 뒤 그 폴더의 `manifest.json`을 고릅니다. 이후 업데이트는 서버가 자동으로 합니다.
+**플러그인**: Figma를 종료한 뒤 `npx -y @mishafyi/openfigma-mcp plugin`을 실행하면 Figma에 추가됩니다. 이후 업데이트는 서버가 자동으로 합니다. Figma가 열려 있으면 홈 폴더의 `OpenFigma plugin`에 저장만 됩니다. 이때는 Figma 데스크톱 앱에서 파일을 열고 **Plugins → Development → Import plugin from manifest…** 를 선택한 뒤 그 폴더의 `manifest.json`을 고릅니다.
 
 [![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=OpenFigma-MCP&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBtaXNoYWZ5aS9vcGVuZmlnbWEtbWNwIl19)
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-VS_Code?style=flat-square&label=Install%20Server&color=0098FF)](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522OpenFigma-MCP%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540mishafyi%252Fopenfigma-mcp%2522%255D%257D)
@@ -112,7 +112,7 @@ Claude Code에서는 `claude mcp add OpenFigma-MCP -- npx -y @mishafyi/openfigma
 에이전트 세션 ←(stdio)→ MCP 서버(3155~3164 중 첫 빈 포트) ←(WebSocket)→ Figma 플러그인(열린 파일마다 하나)
 ```
 
-세션마다 자체 서버가 시작되고(동시에 최대 10개) 플러그인이 모두 스스로 찾습니다. `join_channel`이 링크나 이름으로 세션을 파일에 연결합니다. 서버와 플러그인은 내 컴퓨터 안에서만 통신하며 릴레이가 없습니다.
+세션마다 자체 서버가 시작되고, 처음 Figma를 쓸 때 포트를 하나 차지합니다. 그래서 세션은 몇 개든 열어 둘 수 있고, 동시에 Figma를 쓸 수 있는 세션은 10개까지입니다. 플러그인은 이 세션들을 스스로 찾습니다. `join_channel`이 링크나 이름으로 세션을 파일에 연결합니다. 서버와 플러그인은 내 컴퓨터 안에서만 통신하며 릴레이가 없습니다.
 
 플러그인은 파일을 닫으면 멈춥니다. Mac에서는 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용(macOS 27.3부터 ‘시스템 및 앱 보호 기능 오버라이드’)에서 에이전트의 앱을 허용하면 에이전트가 `open_file`로 다시 시작할 수 있습니다.
 
