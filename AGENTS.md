@@ -163,11 +163,12 @@ The workflows name each action by its commit, with the version behind it, so nob
 updates them by itself: at a release, compare with `gh release view --repo actions/checkout --json tagName` (and `actions/setup-node`, `oven-sh/setup-bun`, `sigstore/cosign-installer`),
 and take a newer version's commit from `gh api repos/<action>/commits/<tag> --jq .sha`.
 
-`agent-plugin/` is what the plugin stores of coding agents take: Claude's directory, Grok Build and Antigravity read the folder,
+`agent-plugin/` is what the plugin stores of coding agents take: Claude's directory, Codex, Grok Build and Antigravity read the folder,
 `.claude-plugin/marketplace.json` lets Claude Code install it from this repo in one line, and Gemini CLI's gallery reads
 `gemini-extension.json`. `scripts/agent-plugin.ts` writes all of it but the folder's README from `package.json`, the skill and the logo;
 `npm version` runs it, and a test fails when something is stale. Check with `claude plugin validate ./agent-plugin`,
-`agy plugin validate --strict ./agent-plugin` and `gemini extensions validate .`
+`agy plugin validate --strict ./agent-plugin`, `gemini extensions validate .` and, with `CODEX_HOME` set to an empty folder,
+`codex plugin marketplace add .`, `codex plugin add openfigma@openfigma-mcp` and `codex mcp list`.
 
 `skills/openfigma/SKILL.md` is the skill skills.sh lists.
 

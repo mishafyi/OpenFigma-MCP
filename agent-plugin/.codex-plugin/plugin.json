@@ -1,0 +1,63 @@
+{
+  "name": "openfigma",
+  "version": "0.11.0",
+  "description": "Claude Code, Cursor or any AI agent reads and edits your Figma files, with no monthly limit",
+  "author": {
+    "name": "MishaFYI",
+    "url": "https://github.com/mishafyi"
+  },
+  "homepage": "https://github.com/mishafyi/OpenFigma-MCP",
+  "repository": "https://github.com/mishafyi/OpenFigma-MCP",
+  "license": "MIT",
+  "keywords": [
+    "figma",
+    "figma-mcp",
+    "figma-plugin",
+    "figjam",
+    "figma-to-code",
+    "design-to-code",
+    "html-to-figma",
+    "design-tokens",
+    "design-system",
+    "ui-design",
+    "ai-design",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude",
+    "claude-code",
+    "cursor",
+    "codex",
+    "ai-agents",
+    "agent-skills",
+    "vibe-coding",
+    "developer-tools"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./mcp_config.json",
+  "interface": {
+    "displayName": "OpenFigma",
+    "shortDescription": "Read and edit Figma files",
+    "longDescription": "Your agent works in the files you have open in the Figma desktop app: it builds code from a design, draws whole screens, brings in websites as editable layers, and changes texts, styles and components. No API key, and no monthly limit. Before the first use, quit Figma and run `npx -y @mishafyi/openfigma-mcp plugin`; then start OpenFigma MCP in your file, under Plugins › Development.",
+    "developerName": "MishaFYI",
+    "category": "Creativity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/mishafyi/OpenFigma-MCP",
+    "supportURL": "https://github.com/mishafyi/OpenFigma-MCP/issues",
+    "privacyPolicyURL": "https://github.com/mishafyi/OpenFigma-MCP/blob/main/USAGE-DATA.md",
+    "termsOfServiceURL": "https://github.com/mishafyi/OpenFigma-MCP/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Draw a settings screen for my app in this Figma file: <link>",
+      "Build the selected Figma frame in this project, with its real colors and spacing",
+      "List the colors and text styles this Figma file uses, and where a layer has none"
+    ],
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png",
+    "screenshots": [
+      "./assets/banner.png"
+    ]
+  }
+}

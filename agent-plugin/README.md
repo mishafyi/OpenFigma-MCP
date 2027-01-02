@@ -7,6 +7,8 @@ is enough. Figma's own MCP server works only in the [30 apps of its catalog](htt
 
 In Claude Code: `/plugin install openfigma --marketplace mishafyi/OpenFigma-MCP`
 
+In Codex: `codex plugin marketplace add mishafyi/OpenFigma-MCP`, then `codex plugin add openfigma@openfigma-mcp`
+
 ## Once, before the first use
 
 1. Quit Figma and run `npx -y @mishafyi/openfigma-mcp plugin`. It puts the plugin into the Figma desktop app, from the folder
