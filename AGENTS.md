@@ -159,6 +159,10 @@ gh run list -R mishafyi/OpenFigma-MCP --limit 4   # both jobs; `gh workflow run 
 
 npm takes minutes to process an upload: try the new version with `npx` only once its file on registry.npmjs.org answers.
 
+The workflows name each action by its commit, with the version behind it, so nobody can swap the code that publishes. Nothing
+updates them by itself: at a release, compare with `gh release view --repo actions/checkout --json tagName` (and `actions/setup-node`, `oven-sh/setup-bun`, `sigstore/cosign-installer`),
+and take a newer version's commit from `gh api repos/<action>/commits/<tag> --jq .sha`.
+
 `agent-plugin/` is what the plugin stores of coding agents take: Claude's directory, Grok Build and Antigravity read the folder,
 `.claude-plugin/marketplace.json` lets Claude Code install it from this repo in one line, and Gemini CLI's gallery reads
 `gemini-extension.json`. `scripts/agent-plugin.ts` writes all of it but the folder's README from `package.json`, the skill and the logo;
